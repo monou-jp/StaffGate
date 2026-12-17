@@ -1,5 +1,5 @@
 # StaffGate の実行に必要なライブラリ（すべて pure Python）
 bottle>=0.13,<0.14
-peewee>=3.17
+peewee>=4.5.3
 Jinja2>=3.1,<4
 waitress>=3.0
