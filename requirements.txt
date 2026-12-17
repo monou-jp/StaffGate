@@ -2,4 +2,4 @@
 bottle>=0.13,<0.14
 peewee>=3.17
 Jinja2>=3.1,<4
-waitress>=3.0
+waitress>=3.0.2
