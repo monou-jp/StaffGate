@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, status_badge, progress_bar, due with context %}
+{% block title %}記録・帳票{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <h1 class="h4 mb-0">記録・帳票</h1>
+  <a href="{{ R }}/reports/audit" class="btn btn-sm btn-accent"><i class="bi bi-clipboard-check"></i> 監査向け：退職者のアカウント停止日・貸与物返却日</a>
+</div>
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">予定日の期間</label><div class="input-group input-group-sm">
+    <input type="date" name="from" value="{{ start|d }}" class="form-control"><span class="input-group-text">〜</span><input type="date" name="to" value="{{ end|d }}" class="form-control"></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">集計</button></div>
+  <div class="col-auto ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" target="_blank" href="?from={{ start|d }}&to={{ end|d }}&print=1"><i class="bi bi-printer"></i> 印刷</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?from={{ start|d }}&to={{ end|d }}&csv=1"><i class="bi bi-filetype-csv"></i> 未完了一覧CSV</a></div>
+</form>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 text-center">
+  <thead><tr><th class="text-start">種類</th><th>手続き件数</th><th>完了確認済み</th><th>予定日を過ぎて未完了</th><th>未完了タスク</th><th>うち期限超過</th></tr></thead>
+  <tbody>{% for k, l in KINDS.items() %}{% set s = summary.get(k) %}
+  <tr><td class="text-start">{{ kind_badge(k) }}</td>
+  {% if s %}<td>{{ s.cases }}</td><td>{{ s.closed }}</td><td class="{{ 'text-danger fw-bold' if s.late_cases }}">{{ s.late_cases }}</td><td>{{ s.open_tasks }}</td><td class="{{ 'text-danger fw-bold' if s.overdue }}">{{ s.overdue }}</td>
+  {% else %}<td colspan="5" class="sg-muted">—</td>{% endif %}</tr>{% endfor %}</tbody></table></div></div>
+
+<h2 class="h6">未完了の手続き（{{ incomplete|length }}件）</h2>
+{% for c in incomplete %}
+<div class="card mb-2"><div class="card-body py-2">
+  <div class="d-flex flex-wrap justify-content-between gap-2"><a href="{{ R }}/cases/{{ c.id }}">{{ kind_badge(c.kind) }} {{ c.staff.name }}（{{ c.staff.staff_no }}）{{ c.date_label }} {{ c.event_date|d }}</a>
+  <div style="width:220px">{{ progress_bar(prog[c.id]) }}</div></div>
+  <ul class="small mb-0 mt-1">{% for t in open_tasks[c.id] %}<li>{{ t.title }} — {{ '本人' if t.is_self else (t.handler_dept.name if t.handler_dept else '未設定') }} — {{ due(t.due_date) }}</li>{% endfor %}</ul>
+</div></div>
+{% else %}<p class="sg-muted">未完了の手続きはありません。</p>{% endfor %}
+
+<h2 class="h6 mt-3">期間内の手続き（{{ cases|length }}件）</h2>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>予定日</th><th>種類</th><th>職員</th><th>進捗</th><th>状態</th><th>完了確認日</th></tr></thead>
+  <tbody>{% for c in cases %}<tr><td>{{ c.event_date|d }}</td><td>{{ kind_badge(c.kind) }}</td><td><a href="{{ R }}/cases/{{ c.id }}">{{ c.staff.name }}</a></td>
+  <td style="min-width:140px">{{ progress_bar(prog[c.id]) }}</td><td>{{ status_badge(c.status) }}</td><td class="small">{{ c.closed_at|dt }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

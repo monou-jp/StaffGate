@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, csrf_field with context %}
+{% block title %}提出書類{% endblock %}
+{% block content %}
+<h1 class="h4">提出書類の提出状況</h1>
+<p class="sg-muted">入職手続きの登録時に、職種・雇用形態に応じた書類が自動で一覧化されます。書類の中身（抗体価の数値など）は扱わず、提出・確認の状況だけを記録します。</p>
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">状態</label><select name="status" class="form-select form-select-sm"><option value="">すべて</option>{% for s in DOC_STATUS %}<option {{ 'selected' if st == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">書類</label><select name="type" class="form-select form-select-sm"><option value="">すべて</option>{% for t in types %}<option value="{{ t.id }}" {{ 'selected' if type_id == t.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">表示</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>職員</th><th>在籍</th><th>書類</th><th>状態</th><th>提出日</th><th>確認者</th><th style="min-width:330px">更新</th></tr></thead>
+  <tbody>{% for d in rows %}
+  <tr><td class="nowrap">{{ d.staff.name }} <span class="sg-muted">{{ d.staff.staff_no }}</span></td><td>{{ status_badge(d.staff.status) }}</td><td class="small">{{ d.doc_type.name }}</td>
+    <td>{{ status_badge(d.status) }}</td><td class="small">{{ d.submitted_date|d }}</td><td class="small">{{ d.confirmed_by }}</td>
+    <td>{% if can_edit(d) %}<form method="post" action="{{ R }}/documents/{{ d.id }}" class="d-flex gap-1">{{ csrf_field() }}<input type="hidden" name="back" value="{{ path }}?status={{ st }}&type={{ type_id or '' }}">
+      <select name="status" class="form-select form-select-sm" style="width:auto">{% for s in DOC_STATUS %}<option {{ 'selected' if d.status == s }}>{{ s }}</option>{% endfor %}</select>
+      <input type="date" name="submitted_date" class="form-control form-control-sm" style="width:auto" value="{{ d.submitted_date|d }}">
+      <button class="btn btn-sm btn-outline-primary">更新</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-center sg-muted py-4">該当なし</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

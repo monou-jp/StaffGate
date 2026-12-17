@@ -1,0 +1,13 @@
+# 改行コードは LF に統一（CGI の index.cgi は CRLF だと動かない）
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.woff binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+# GitHub の言語統計から同梱ライブラリを除外
+static/vendor/** linguist-vendored

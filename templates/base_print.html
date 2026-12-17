@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<link rel="stylesheet" href="{{ R }}/static/vendor/bootstrap/bootstrap.min.css">
+<link rel="stylesheet" href="{{ R }}/static/css/app.css">
+</head><body style="background:#fff">
+<div class="no-print text-center py-2 bg-light border-bottom">
+  <button class="btn btn-sm btn-accent" data-print>印刷 / PDFで保存</button>
+  <span class="sg-muted ms-2">ブラウザの印刷で「PDFに保存」を選ぶとPDFになります（A4縦）</span>
+</div>
+<div class="print-page">
+{% block content %}{% endblock %}
+<div class="text-end mt-3" style="font-size:8pt;color:#666">{{ hospital }} ／ StaffGate 出力 {{ now_str }} {{ user.name }}</div>
+</div>
+</body></html>

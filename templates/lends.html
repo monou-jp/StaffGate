@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, csrf_field with context %}
+{% block title %}貸与物{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <h1 class="h4 mb-0">貸与物の貸与・返却</h1>
+  <a href="?status={{ st }}&type={{ type_id or '' }}&q={{ kw }}&print=1" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> この一覧を印刷</a>
+</div>
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">表示</label><select name="status" class="form-select form-select-sm">
+    <option value="retired" {{ 'selected' if st == 'retired' }}>退職者（予定含む）の未返却</option>
+    {% for s in LEND_STATUS %}<option {{ 'selected' if st == s }}>{{ s }}</option>{% endfor %}<option value="" {{ 'selected' if st == '' }}>すべて</option></select></div>
+  <div class="col-auto"><label class="form-label">種別</label><select name="type" class="form-select form-select-sm"><option value="">すべて</option>{% for t in types %}<option value="{{ t.id }}" {{ 'selected' if type_id == t.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">氏名・番号・管理番号</label><input name="q" value="{{ kw }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">検索</button></div>
+</form>
+<div class="row g-3">
+<div class="{{ 'col-lg-9' if editable and user.role != 'auditor' else 'col-12' }}">
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>職員</th><th>種別</th><th>管理番号</th><th>貸与日</th><th>状態</th><th>返却日</th><th>督促</th><th></th></tr></thead>
+  <tbody>{% for l in rows %}
+  <tr class="{{ 'table-warning' if l.status == '貸与中' and l.staff.status == '退職' }}">
+    <td class="nowrap">{{ l.staff.name }} <span class="sg-muted">{{ l.staff.staff_no }}</span>{% if l.staff.status in ('退職',) %} {{ status_badge(l.staff.status) }}{% endif %}</td>
+    <td>{{ l.lend_type.name }}{% if l.lend_type.security %} <i class="bi bi-shield-lock text-danger" title="紛失時のセキュリティリスクあり"></i>{% endif %}</td>
+    <td>{{ l.item_no }}</td><td class="small">{{ l.lent_date|d }}</td><td>{{ status_badge(l.status) }}</td><td class="small">{{ l.returned_date|d }}</td>
+    <td class="small">{% for r in l.reminders %}<div>{{ r.remind_date|d }} {{ r.method }}{% if r.note %}：{{ r.note }}{% endif %}</div>{% endfor %}</td>
+    <td class="nowrap">{% if l.lend_type_id in editable_ids and user.role != 'auditor' %}
+      {% if l.status == '貸与中' %}
+      <form method="post" action="{{ R }}/lends/{{ l.id }}/action" class="d-inline">{{ csrf_field() }}<input type="hidden" name="back" value="{{ path }}?status={{ st }}">
+        <button name="act" value="返却済" class="btn btn-sm btn-outline-success" data-confirm="本日付で返却済にしますか？">返却</button></form>
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#rm{{ l.id }}">督促・他</button>
+      {% else %}
+      <form method="post" action="{{ R }}/lends/{{ l.id }}/action" class="d-inline">{{ csrf_field() }}<input type="hidden" name="back" value="{{ path }}?status={{ st }}">
+        <button name="act" value="undo" class="btn btn-sm btn-link" data-confirm="貸与中に戻しますか？">戻す</button></form>
+      {% endif %}{% endif %}</td>
+  </tr>
+  {% if l.status == '貸与中' and l.lend_type_id in editable_ids %}
+  <tr class="collapse" id="rm{{ l.id }}"><td colspan="8">
+    <form method="post" action="{{ R }}/lends/{{ l.id }}/action" class="row g-2">{{ csrf_field() }}<input type="hidden" name="back" value="{{ path }}?status={{ st }}">
+      <div class="col-sm-2"><input type="date" name="date" class="form-control form-control-sm" value="{{ today|d }}"></div>
+      <div class="col-sm-2"><select name="method" class="form-select form-select-sm"><option>電話</option><option>メール</option><option>郵送</option><option>口頭</option></select></div>
+      <div class="col-sm-4"><input name="note" class="form-control form-control-sm" placeholder="内容・本人の回答"></div>
+      <div class="col-sm-4 d-flex gap-1"><button name="act" value="remind" class="btn btn-sm btn-outline-primary">督促を記録</button>
+        <button name="act" value="紛失" class="btn btn-sm btn-outline-danger" data-confirm="紛失として記録しますか？">紛失</button>
+        <button name="act" value="返却不要" class="btn btn-sm btn-outline-secondary">返却不要</button></div>
+    </form></td></tr>
+  {% endif %}
+  {% else %}<tr><td colspan="8" class="text-center sg-muted py-4">該当なし</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="sg-muted mt-1">{{ rows|length }}件</div>
+</div>
+{% if editable and user.role != 'auditor' %}
+<div class="col-lg-3">
+  <form method="post" action="{{ R }}/lends/new" class="card">{{ csrf_field() }}
+    <div class="card-header">貸与を記録</div>
+    <div class="card-body">
+      <input class="form-control form-control-sm mb-1" placeholder="職員を絞り込み" oninput="var q=this.value;[...document.querySelectorAll('#ln_staff option')].forEach(o=>o.hidden=q&&o.textContent.indexOf(q)<0)">
+      <select name="staff_id" id="ln_staff" class="form-select mb-2" size="5" required>{% for s in staff_all %}<option value="{{ s.id }}">{{ s.staff_no }} {{ s.name }}</option>{% endfor %}</select>
+      <select name="lend_type" class="form-select mb-2">{% for t in editable %}<option value="{{ t.id }}">{{ t.name }}{{ '（番号必須）' if t.needs_number }}</option>{% endfor %}</select>
+      <input name="item_no" class="form-control mb-2" placeholder="管理番号">
+      <input type="date" name="lent_date" class="form-control mb-2" value="{{ today|d }}">
+      <input name="note" class="form-control" placeholder="備考">
+    </div>
+    <div class="card-footer"><button class="btn btn-accent btn-sm">記録</button></div>
+  </form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

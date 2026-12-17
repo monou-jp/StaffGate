@@ -1,0 +1,27 @@
+# StaffGate systemd ユニットの例
+#   sudo cp deploy/linux/staffgate.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now staffgate
+# User / WorkingDirectory / ExecStart のパスは環境に合わせて変更してください。
+[Unit]
+Description=StaffGate (入職・退職・異動 手続き管理)
+After=network.target
+
+[Service]
+Type=simple
+User=staffgate
+Group=staffgate
+WorkingDirectory=/opt/staffgate
+Environment=STAFFGATE_DATA=/var/lib/staffgate
+# リバースプロキシ（nginx 等）の背後で HTTPS 公開する場合
+# Environment=STAFFGATE_TRUST_PROXY=1
+# Environment=STAFFGATE_COOKIE_SECURE=1
+ExecStart=/opt/staffgate/.venv/bin/python manage.py run --host 127.0.0.1 --port 8080
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/staffgate
+
+[Install]
+WantedBy=multi-user.target

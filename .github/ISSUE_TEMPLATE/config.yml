@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性の報告（非公開）
+    url: https://github.com/monou-jp/StaffGate/security/advisories/new
+    about: セキュリティ上の問題は公開の Issue ではなく、こちらから非公開で報告してください。
+  - name: 商用ライセンスのお問い合わせ
+    url: https://monou.jp/
+    about: 商用ライセンスについては門王までお問い合わせください。

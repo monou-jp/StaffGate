@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+:root { --sg-accent: #1f6f5c; --sg-accent-2: #e8f3ef; }
+body { background: #f5f6f4; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", Meiryo, "Noto Sans JP", sans-serif; font-size: .95rem; }
+.navbar-sg { background: var(--sg-accent); }
+.navbar-sg .navbar-brand { font-weight: 700; letter-spacing: .02em; }
+.navbar-sg .nav-link { color: rgba(255,255,255,.85); }
+.navbar-sg .nav-link.active, .navbar-sg .nav-link:hover { color: #fff; }
+.card { border: 1px solid #e3e6e2; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.card-header { background: #fff; font-weight: 600; }
+.stat { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+.stat-label { font-size: .8rem; color: #6c757d; }
+.table td, .table th { vertical-align: middle; }
+.table thead th { font-size: .8rem; color: #555; font-weight: 600; white-space: nowrap; background: #fafbfa; }
+.due-over { color: #b02a37; font-weight: 700; }
+.due-soon { color: #b36b00; font-weight: 600; }
+.badge-kind-hire { background: #2f7d5b; } .badge-kind-retire { background: #7a4a4a; }
+.badge-kind-transfer { background: #3d5f8f; } .badge-kind-leave { background: #8a6d2f; } .badge-kind-return { background: #5f4a8a; }
+.progress { height: .55rem; }
+.dept-cell { min-width: 3.2rem; text-align: center; font-size: .78rem; }
+.dept-ok { background: #d9efe4; } .dept-open { background: #fff4d6; } .dept-over { background: #f8d7da; } .dept-none { color: #ccc; }
+.sg-muted { color: #6c757d; font-size: .82rem; }
+.checklist .done { text-decoration: line-through; color: #8a8f8a; }
+.btn-accent { background: var(--sg-accent); color: #fff; } .btn-accent:hover { background: #185a4a; color: #fff; }
+.demo-banner { background: #fff3cd; border-bottom: 1px solid #ffe08a; font-size: .85rem; }
+.nowrap { white-space: nowrap; }
+.form-label { font-weight: 600; font-size: .85rem; margin-bottom: .2rem; }
+@media (max-width: 576px) { .stat { font-size: 1.4rem; } .container-fluid { padding-left: .6rem; padding-right: .6rem; } }
+/* 印刷 */
+.print-page { background: #fff; max-width: 190mm; margin: 0 auto; padding: 8mm 0; font-size: 10pt; }
+.print-page h1 { font-size: 15pt; } .print-page h2 { font-size: 12pt; margin-top: 1em; border-bottom: 1px solid #333; }
+.print-page table { width: 100%; border-collapse: collapse; } .print-page th, .print-page td { border: 1px solid #555; padding: 2px 5px; font-size: 9pt; }
+.print-page th { background: #eee; }
+.sign-box td { height: 14mm; width: 25mm; }
+@media print { .no-print { display: none !important; } body { background: #fff; } @page { size: A4; margin: 12mm; } .print-page { padding: 0; } tr { page-break-inside: avoid; } }

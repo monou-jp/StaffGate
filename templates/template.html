@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, csrf_field with context %}
+{% block title %}{{ t.name }} {{ t.version_label }}{% endblock %}
+{% block content %}
+{% set edit = user.role in ('admin','hr') %}
+<nav class="small mb-2"><a href="{{ R }}/templates">手続きテンプレート</a></nav>
+<h1 class="h4">{{ kind_badge(t.kind) }} {{ t.name }} <span class="fs-6">{{ t.version_label }}</span></h1>
+<p class="small">適用期間 {{ t.valid_from|d }} 〜 {{ t.valid_to|d or '（終了日なし）' }} ／ この版で作成された手続き {{ used }} 件{% if t.note %} ／ {{ t.note }}{% endif %}</p>
+{% if used and edit %}<div class="alert alert-warning py-2 small">この版から作成済みの手続きには影響しません（タスクは作成時点の内容で保存されています）。制度変更・運用変更で内容を変えるときは「改版」して適用開始日を設定すると、過去の版の履歴が残ります。</div>{% endif %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+  <thead><tr><th>#</th><th>項目</th><th>担当</th><th>期限</th><th>条件</th><th>連動</th><th>必須記録</th><th>本人画面</th></tr></thead>
+  <tbody>{% for it in items %}
+  <tr><td class="sg-muted small">{{ it.sort }}</td>
+    <td>{% if edit %}<a href="{{ R }}/templates/{{ t.id }}/items/{{ it.id }}">{{ it.title }}</a>{% else %}{{ it.title }}{% endif %}<div class="sg-muted">{{ CATEGORIES.get(it.category,'') }}</div></td>
+    <td class="small">{% if it.is_self %}本人{% elif it.handler_target %}配属先部署{% elif it.handler_dept %}{{ it.handler_dept.name }}{% else %}<span class="sg-muted">システム/貸与物の管理部署</span>{% endif %}</td>
+    <td class="small nowrap">{{ DATE_LABEL[t.kind] }}{{ '%+d'|format(it.offset_days) }}日</td>
+    <td class="small">{% for i in ids_of(it.cond_job_types) %}<span class="badge bg-light text-dark border">{{ job_map.get(i) }}</span>{% endfor %}
+      {% for i in ids_of(it.cond_emp_types) %}<span class="badge bg-light text-dark border">{{ emp_map.get(i) }}</span>{% endfor %}
+      {% for i in ids_of(it.cond_depts) %}<span class="badge bg-light text-dark border">{{ dept_map.get(i) }}</span>{% endfor %}
+      {% if it.cond_designated %}<span class="badge bg-warning text-dark">届出配置あり</span>{% endif %}</td>
+    <td class="small">{% if it.expand %}<span class="badge bg-info text-dark">{{ EXPANDS[it.expand] }}</span>{% endif %}
+      {% if it.system %}{{ it.system.name }}{% endif %}{% if it.account_action %} [{{ it.account_action }}]{% endif %}{% if it.lend_type %}{{ it.lend_type.name }}{% endif %}</td>
+    <td class="small">{% for r in it.required.split(',') if r %}{{ RECORD_FIELDS[r] }} {% endfor %}</td>
+    <td class="small">{% if it.staff_visible %}{{ PHASES.get(it.phase) or '表示' }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="sg-muted text-center py-3">項目がありません</td></tr>{% endfor %}</tbody></table></div></div>
+{% if edit %}
+<a href="{{ R }}/templates/{{ t.id }}/items/new" class="btn btn-sm btn-accent mb-3"><i class="bi bi-plus-lg"></i> 項目を追加</a>
+<div class="row g-3">
+  <div class="col-md-6"><form method="post" class="card">{{ csrf_field() }}<div class="card-header">版情報</div><div class="card-body row g-2">
+    <div class="col-12"><label class="form-label">名称</label><input name="name" value="{{ t.name }}" class="form-control form-control-sm"></div>
+    <div class="col-4"><label class="form-label">版</label><input name="version_label" value="{{ t.version_label }}" class="form-control form-control-sm"></div>
+    <div class="col-4"><label class="form-label">適用開始</label><input type="date" name="valid_from" value="{{ t.valid_from|d }}" class="form-control form-control-sm"></div>
+    <div class="col-4"><label class="form-label">適用終了</label><input type="date" name="valid_to" value="{{ t.valid_to|d }}" class="form-control form-control-sm"></div>
+    <div class="col-12"><label class="form-label">メモ（改版理由・根拠など）</label><input name="note" value="{{ t.note }}" class="form-control form-control-sm"></div>
+  </div><div class="card-footer d-flex gap-2"><button class="btn btn-sm btn-outline-primary">保存</button>
+    {% if not used %}<button name="act" value="delete" class="btn btn-sm btn-outline-danger ms-auto" data-confirm="このテンプレート（版）を削除しますか？">削除</button>{% endif %}</div></form></div>
+  <div class="col-md-6"><form method="post" class="card">{{ csrf_field() }}<div class="card-header">改版（この版を複製して新しい版を作る）</div><div class="card-body row g-2">
+    <div class="col-6"><label class="form-label">新しい版の名前</label><input name="version_label" class="form-control form-control-sm" placeholder="例：2027年4月改定対応" required></div>
+    <div class="col-6"><label class="form-label">適用開始日</label><input type="date" name="valid_from" class="form-control form-control-sm" required></div>
+    <div class="col-12 form-text">この版の適用終了日は「新しい版の開始日の前日」に自動設定されます。</div>
+  </div><div class="card-footer"><button name="act" value="clone" class="btn btn-sm btn-outline-primary">改版する</button></div></form></div>
+</div>
+{% endif %}
+{% if others %}<h2 class="h6 mt-3">同じ種類の他の版</h2><ul>{% for o in others %}<li><a href="{{ R }}/templates/{{ o.id }}">{{ o.version_label }}</a> {{ o.valid_from|d }}〜{{ o.valid_to|d }}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

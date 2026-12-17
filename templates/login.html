@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}ログイン{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <div class="text-center mb-3">
+      <h1 class="h3 fw-bold" style="color:var(--sg-accent)"><i class="bi bi-door-open"></i> StaffGate</h1>
+      <div class="sg-muted">入職・退職・異動 手続き管理<br>{{ hospital }}</div>
+    </div>
+    <div class="card"><div class="card-body">
+      {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+      <form method="post" action="{{ R }}/login">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-2"><label class="form-label">ログインID</label><input name="login_id" class="form-control" autocomplete="username" required autofocus></div>
+        <div class="mb-3"><label class="form-label">パスワード</label><input name="password" type="password" class="form-control" autocomplete="current-password" required></div>
+        <button class="btn btn-accent w-100">ログイン</button>
+      </form>
+    </div></div>
+    {% if demo %}
+    <div class="card mt-3"><div class="card-body small">
+      <div class="fw-bold mb-1">デモ用アカウント（パスワードはすべて <code>demo-pass</code>）</div>
+      <table class="table table-sm mb-0">
+        <tr><td><code>admin</code></td><td>管理者</td></tr>
+        <tr><td><code>hr</code></td><td>人事・総務（手続きの登録・完了確認）</td></tr>
+        <tr><td><code>info</code></td><td>情報システム課 担当（アカウント）</td></tr>
+        <tr><td><code>soumu</code> / <code>youdo</code></td><td>総務課・施設用度課 担当（貸与物）</td></tr>
+        <tr><td><code>kansen</code> / <code>kyouiku</code></td><td>感染対策室・教育研修室 担当</td></tr>
+        <tr><td><code>nurse3</code></td><td>3階病棟 師長（部署責任者）</td></tr>
+        <tr><td><code>audit</code></td><td>監査閲覧</td></tr>
+        <tr><td><code>staff1</code></td><td>入職予定の職員本人</td></tr>
+      </table>
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

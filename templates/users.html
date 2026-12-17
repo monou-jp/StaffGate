@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}ユーザー管理{% endblock %}
+{% block content %}
+<h1 class="h4">ユーザー管理</h1>
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>ログインID</th><th>氏名</th><th>役割</th><th>所属</th><th>最終ログイン</th><th>状態</th><th></th></tr></thead>
+  <tbody>{% for u in rows %}<tr class="{{ 'text-muted' if not u.active }}"><td><code>{{ u.login_id }}</code></td><td>{{ u.name }}</td><td>{{ u.role_label }}</td>
+    <td class="small">{{ u.department.name if u.department }}{% if u.staff %}<span class="sg-muted">（職員 {{ u.staff.staff_no }}）</span>{% endif %}</td><td class="small">{{ u.last_login|dt }}</td>
+    <td class="small">{{ '有効' if u.active else '無効' }}{% if u.locked_until and u.locked_until > now %} <span class="badge bg-danger">ロック中</span>{% endif %}{% if u.must_change_pw %} <span class="badge bg-warning text-dark">PW変更待ち</span>{% endif %}</td>
+    <td><a href="?edit={{ u.id }}" class="small">編集</a></td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card card-body mt-3 small">
+    <div class="fw-bold mb-1">役割と見える範囲</div>
+    <ul class="mb-0">
+      <li><b>管理者</b>：すべて＋ユーザー・設定・バックアップ・操作ログ</li>
+      <li><b>人事・総務</b>：手続きの登録・予定日変更・完了確認、職員情報、テンプレート・マスタの編集、すべてのタスクの更新</li>
+      <li><b>部署責任者</b>：自部署の職員と、自部署が関わる手続きの閲覧。自部署が担当のタスク・台帳の更新</li>
+      <li><b>担当者</b>：自部署が担当するタスクのある手続きのみ閲覧・更新。管理部署となっているシステム・貸与物・書類のみ記録</li>
+      <li><b>監査閲覧</b>：すべて閲覧のみ（更新不可）＋帳票・操作ログ</li>
+      <li><b>職員本人</b>：自分のチェックリスト・提出書類・貸与物のみ</li>
+    </ul></div>
+</div>
+<div class="col-lg-4"><form method="post" class="card">{{ csrf_field() }}
+  <div class="card-header">{{ '編集：' ~ edit.login_id if edit else 'ユーザー追加' }}</div>
+  <div class="card-body">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <label class="form-label">ログインID</label><input name="login_id" class="form-control form-control-sm mb-2" value="{{ edit.login_id if edit }}" required>
+    <label class="form-label">氏名</label><input name="name" class="form-control form-control-sm mb-2" value="{{ edit.name if edit }}" required>
+    <label class="form-label">役割</label><select name="role" class="form-select form-select-sm mb-2">{% for k,l in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.role == k }}>{{ l }}</option>{% endfor %}</select>
+    <label class="form-label">所属部署（担当者・部署責任者は必須）</label><select name="department" class="form-select form-select-sm mb-2"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if edit and edit.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select>
+    <label class="form-label">紐づく職員（職員本人ロール用）</label><select name="staff" class="form-select form-select-sm mb-2"><option value="">—</option>{% for s in staff_all %}<option value="{{ s.id }}" {{ 'selected' if edit and edit.staff_id == s.id }}>{{ s.staff_no }} {{ s.name }}</option>{% endfor %}</select>
+    <label class="form-check"><input type="checkbox" class="form-check-input" name="active" value="1" {{ 'checked' if not edit or edit.active }}> 有効</label>
+    {% if edit %}<label class="form-check"><input type="checkbox" class="form-check-input" name="reset_pw" value="1"> パスワードを再発行する</label>
+    <label class="form-check"><input type="checkbox" class="form-check-input" name="unlock" value="1"> ロックを解除する</label>{% else %}<div class="form-text">仮パスワードは保存後に1度だけ表示されます。</div>{% endif %}
+  </div>
+  <div class="card-footer"><button class="btn btn-sm btn-accent">保存</button>{% if edit %} <a href="{{ R }}/users" class="btn btn-sm btn-link">新規追加に切替</a>{% endif %}</div>
+</form></div>
+</div>
+{% endblock %}

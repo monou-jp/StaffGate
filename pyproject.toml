@@ -1,0 +1,6 @@
+# StaffGate は pip パッケージとしては配布していません（git clone / zip で設置）。
+# このファイルはツールの設定用です。
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+filterwarnings = ["error::DeprecationWarning:staffgate"]

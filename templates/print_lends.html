@@ -1,0 +1,9 @@
+{% extends "base_print.html" %}
+{% block title %}貸与物一覧{% endblock %}
+{% block content %}
+<h1>貸与物一覧（{{ '退職者（予定含む）の未返却' if st == 'retired' else (st or 'すべて') }}）</h1>
+<table><thead><tr><th>職員番号</th><th>氏名</th><th>在籍</th><th>種別</th><th>管理番号</th><th>貸与日</th><th>状態</th><th>返却日</th><th>督促記録</th></tr></thead>
+<tbody>{% for l in rows %}<tr><td>{{ l.staff.staff_no }}</td><td>{{ l.staff.name }}</td><td>{{ l.staff.status }}</td><td>{{ l.lend_type.name }}</td><td>{{ l.item_no }}</td>
+<td>{{ l.lent_date|d }}</td><td>{{ l.status }}</td><td>{{ l.returned_date|d }}</td><td>{% for r in l.reminders %}{{ r.remind_date|d }} {{ r.method }} {% endfor %}</td></tr>{% endfor %}</tbody></table>
+<p>{{ rows|length }}件</p>
+{% endblock %}

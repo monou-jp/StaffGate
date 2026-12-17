@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}職員の{{ '編集' if s else '登録' }}{% endblock %}
+{% block content %}
+<h1 class="h4">職員の{{ '編集' if s else '登録' }}</h1>
+{% if err %}<div class="alert alert-danger">{{ err }}</div>{% endif %}
+<p class="sg-muted">手続きに必要な最小限の項目のみ扱います（住所・生年月日・給与・評価などは登録しません）。入職・退職・異動は「手続き」から登録すると、完了確認時にここへ自動反映されます。</p>
+<form method="post" class="card"><div class="card-body row g-3">{{ csrf_field() }}
+  <div class="col-sm-3"><label class="form-label">職員番号</label><input name="staff_no" class="form-control" value="{{ s.staff_no if s }}" required></div>
+  <div class="col-sm-4"><label class="form-label">氏名</label><input name="name" class="form-control" value="{{ s.name if s }}" required></div>
+  <div class="col-sm-5"><label class="form-label">ふりがな</label><input name="kana" class="form-control" value="{{ s.kana if s }}"></div>
+  <div class="col-sm-4"><label class="form-label">所属</label><select name="department" class="form-select"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if s and s.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4"><label class="form-label">職種</label><select name="job_type" class="form-select"><option value="">—</option>{% for d in jobs %}<option value="{{ d.id }}" {{ 'selected' if s and s.job_type_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4"><label class="form-label">雇用形態</label><select name="emp_type" class="form-select"><option value="">—</option>{% for d in emps %}<option value="{{ d.id }}" {{ 'selected' if s and s.emp_type_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4"><label class="form-label">在籍状況</label><select name="status" class="form-select">{% for x in STAFF_STATUS %}<option {{ 'selected' if s and s.status == x }}>{{ x }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4"><label class="form-label">入職日</label><input type="date" name="hire_date" class="form-control" value="{{ s.hire_date|d if s }}"></div>
+  <div class="col-sm-4"><label class="form-label">退職日</label><input type="date" name="retire_date" class="form-control" value="{{ s.retire_date|d if s }}"></div>
+  <div class="col-12"><label class="form-label">届出上の配置（専従・専任など）</label><input name="designated_role" class="form-control" value="{{ s.designated_role if s }}" placeholder="例：医療安全管理者（専従）">
+    <div class="form-text">入力がある職員の異動・退職では「施設基準・届出の確認」タスクが追加されます（テンプレートで設定）。</div></div>
+  <div class="col-12"><label class="form-label">備考</label><textarea name="note" class="form-control" rows="2">{{ s.note if s }}</textarea></div>
+</div><div class="card-footer"><button class="btn btn-accent">保存</button> <a href="{{ R }}{{ '/staff/%d'|format(s.id) if s else '/staff' }}" class="btn btn-link">キャンセル</a></div></form>
+{% endblock %}

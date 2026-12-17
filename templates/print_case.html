@@ -1,0 +1,29 @@
+{% extends "base_print.html" %}
+{% block title %}{{ c.kind_label }}手続きチェックシート {{ c.staff.name }}{% endblock %}
+{% block content %}
+{% set s = c.staff %}
+<div class="d-flex justify-content-between align-items-end">
+  <h1>{{ c.kind_label }}手続き チェックシート</h1>
+  <table class="sign-box" style="width:auto"><tr><th>人事</th><th>情報システム</th><th>総務</th><th>所属長</th></tr><tr><td></td><td></td><td></td><td></td></tr></table>
+</div>
+<table class="mt-2">
+  <tr><th style="width:18%">職員番号</th><td>{{ s.staff_no }}</td><th style="width:18%">氏名</th><td>{{ s.name }}（{{ s.kana }}）</td></tr>
+  <tr><th>{{ c.date_label }}</th><td>{{ c.event_date|dw }}</td><th>状態</th><td>{{ c.status }}（{{ prog.done }}/{{ prog.total }} 完了）</td></tr>
+  <tr><th>所属</th><td>{{ s.department.name if s.department }}{% if c.kind == 'transfer' %} → {{ c.to_dept.name if c.to_dept }}{% endif %}</td><th>職種／雇用形態</th><td>{{ s.job_type.name if s.job_type }}／{{ s.emp_type.name if s.emp_type }}</td></tr>
+  {% if s.designated_role %}<tr><th>届出上の配置</th><td colspan="3">{{ s.designated_role }}</td></tr>{% endif %}
+</table>
+<h2>手続き項目</h2>
+<table>
+  <thead><tr><th style="width:5%">✓</th><th style="width:11%">期限</th><th>項目</th><th style="width:16%">担当</th><th style="width:12%">完了日</th><th style="width:17%">記録（番号・確認者）</th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+  <tr><td class="text-center">{{ '☑' if t.status == '完了' else ('－' if t.status == '対象外' else '☐') }}</td>
+    <td>{{ t.due_date|d }}</td><td>{{ t.title }}{% if t.status == '対象外' %}（対象外：{{ t.rec_note }}）{% endif %}</td>
+    <td>{{ '本人' if t.is_self else (t.handler_dept.name if t.handler_dept else '') }}</td>
+    <td>{{ t.done_at.strftime('%Y-%m-%d') if t.done_at and t.status == '完了' else '' }}</td>
+    <td>{{ t.rec_number }}{% if t.rec_confirmer %} / {{ t.rec_confirmer }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if c.note %}<h2>備考</h2><div style="white-space:pre-wrap">{{ c.note }}</div>{% endif %}
+{% endblock %}

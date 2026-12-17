@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}エラー {{ code }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-6 text-secondary">{{ code }}</div>
+  <p class="mt-3">{{ msg or "エラーが発生しました" }}</p>
+  <a href="{{ R }}/" data-back class="btn btn-outline-secondary btn-sm">戻る</a> <a href="{{ R }}/" class="btn btn-outline-secondary btn-sm">ホーム</a>
+</div>
+{% endblock %}

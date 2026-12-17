@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, due, handler, status_badge with context %}
+{% block title %}担当タスク{% endblock %}
+{% block content %}
+<h1 class="h4">担当タスク</h1>
+<form class="row g-2 align-items-end mb-3" method="get">
+  {% if can_choose %}
+  <div class="col-auto"><label class="form-label">担当部署</label>
+    <select name="dept" class="form-select form-select-sm"><option value="">すべて</option>
+    {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == dept_id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  {% else %}
+  <div class="col-auto"><span class="badge bg-secondary fs-6">{{ user.department.name if user.department else '' }}</span></div>
+  {% endif %}
+  <div class="col-auto"><label class="form-label">状態</label>
+    <select name="status" class="form-select form-select-sm">
+      {% for v,l in [('open','未完了'),('overdue','期限超過'),('soon','期限が近い'),('done','完了・対象外'),('all','すべて')] %}
+      <option value="{{ v }}" {{ 'selected' if st == v }}>{{ l }}</option>{% endfor %}
+    </select></div>
+  <div class="col-auto"><label class="form-label">種類</label>
+    <select name="kind" class="form-select form-select-sm"><option value="">すべて</option>
+    {% for k,l in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">表示</button></div>
+  <div class="col-auto ms-auto"><input class="form-control form-control-sm" placeholder="絞り込み" data-filter-table="#tasks"></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm table-hover mb-0" id="tasks">
+  <thead><tr><th>期限</th><th>状態</th><th>項目</th><th>対象者</th><th>予定日</th><th>担当</th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+  <tr>
+    <td>{{ due(t.due_date, t.is_open) }}</td>
+    <td>{{ status_badge(t.status) }}</td>
+    <td><a href="{{ R }}/tasks/{{ t.id }}">{{ t.title }}</a>{% if t.required %} <i class="bi bi-paperclip sg-muted" title="記録必須"></i>{% endif %}</td>
+    <td class="nowrap">{{ kind_badge(t.case.kind) }} <a href="{{ R }}/cases/{{ t.case.id }}">{{ t.case.staff.name }}</a> <span class="sg-muted">{{ t.case.staff.staff_no }}</span></td>
+    <td class="nowrap small">{{ t.case.event_date|d }}</td>
+    <td class="small">{{ handler(t) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="text-center sg-muted py-4">該当するタスクはありません</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+<div class="sg-muted mt-2">{{ tasks|length }}件（最大500件）</div>
+{% endblock %}

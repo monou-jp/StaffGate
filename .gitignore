@@ -1,0 +1,45 @@
+# ---- StaffGate のデータ（DB・添付写真・バックアップ・セッション署名鍵）。絶対にコミットしない
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+secret.key
+staffgate-backup-*.zip
+
+# ---- 環境ごとの設定（config.example.py をコピーして作成）
+config.py
+.env
+.env.*
+
+# ---- Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+wheels/
+lib/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- エディタ・OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- ログ
+*.log

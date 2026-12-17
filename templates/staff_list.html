@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}職員{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <h1 class="h4 mb-0">職員</h1>
+  {% if user.role in ('admin','hr') %}<a href="{{ R }}/staff/new" class="btn btn-sm btn-outline-secondary"><i class="bi bi-plus-lg"></i> 職員を登録</a>{% endif %}
+</div>
+{% if user.role in ('handler','manager') %}<p class="sg-muted">担当部署に関係する手続きの対象者{{ '・自部署の職員' if user.role == 'manager' }}のみ表示しています。</p>{% endif %}
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">在籍状況</label><select name="status" class="form-select form-select-sm"><option value="">すべて</option>
+    {% for s in STAFF_STATUS %}<option {{ 'selected' if st == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">所属</label><select name="dept" class="form-select form-select-sm"><option value="">すべて</option>
+    {% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if dept == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">氏名・番号</label><input name="q" value="{{ kw }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">検索</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm table-hover mb-0">
+  <thead><tr><th>職員番号</th><th>氏名</th><th>所属</th><th>職種</th><th>雇用形態</th><th>状況</th><th>入職日</th><th>退職日</th></tr></thead>
+  <tbody>{% for s in rows %}
+  <tr><td>{{ s.staff_no }}</td><td><a href="{{ R }}/staff/{{ s.id }}">{{ s.name }}</a>{% if s.designated_role %} <i class="bi bi-award text-warning" title="{{ s.designated_role }}"></i>{% endif %}</td>
+    <td>{{ s.department.name if s.department }}</td><td>{{ s.job_type.name if s.job_type }}</td><td>{{ s.emp_type.name if s.emp_type }}</td>
+    <td>{{ status_badge(s.status) }}</td><td class="small">{{ s.hire_date|d }}</td><td class="small">{{ s.retire_date|d }}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-center sg-muted py-4">該当なし</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="sg-muted mt-2">{{ rows|length }}名</div>
+{% endblock %}

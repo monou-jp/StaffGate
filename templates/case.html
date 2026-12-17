@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, due, handler, status_badge, progress_bar, csrf_field with context %}
+{% block title %}{{ c.kind_label }}：{{ c.staff.name }}{% endblock %}
+{% block content %}
+{% set s = c.staff %}
+{% set hr = user.role in ('admin','hr') %}
+<nav class="small mb-2"><a href="{{ R }}/cases">手続き</a></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1">{{ kind_badge(c.kind) }} {{ s.name }} <span class="sg-muted fs-6">{{ s.staff_no }}</span> {{ status_badge(c.status) }}</h1>
+    <div class="small">{{ c.date_label }} <b>{{ c.event_date|dw }}</b>
+      ｜ {{ s.department.name if s.department }}{% if c.kind == 'transfer' %} → <b>{{ c.to_dept.name if c.to_dept }}</b>{% endif %}
+      ｜ {{ s.job_type.name if s.job_type }} ／ {{ s.emp_type.name if s.emp_type }}
+      {% if s.designated_role %}｜ <span class="badge bg-warning text-dark">届出上の配置：{{ s.designated_role }}</span>{% endif %}</div>
+    <div class="sg-muted">テンプレート：{{ c.template.name ~ ' ' ~ c.template.version_label if c.template else '—' }} ／ 登録 {{ c.created_at|dt }} {{ c.created_by.name if c.created_by }}
+      {% if c.closed_at %}／ 完了確認 {{ c.closed_at|dt }} {{ c.closed_by.name if c.closed_by }}{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ R }}/cases/{{ c.id }}/print" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> チェックシート印刷</a>
+    {% if user.role in ('admin','hr','auditor') %}<a href="{{ R }}/staff/{{ s.id }}" class="btn btn-sm btn-outline-secondary">職員情報</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card mb-3"><div class="card-body py-2">
+      {{ progress_bar(prog) }}
+      <div class="d-flex flex-wrap gap-1 mt-2">
+      {% for name, x in prog.by_dept.items() %}{% if x.total %}
+        <span class="badge {{ 'bg-danger' if x.overdue else ('bg-success' if x.done == x.total else 'bg-warning text-dark') }}">{{ name }} {{ x.done }}/{{ x.total }}</span>
+      {% endif %}{% endfor %}
+      </div>
+    </div></div>
+
+    <div class="card"><div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead><tr><th>期限</th><th>項目</th><th>担当</th><th>状態</th><th>記録</th></tr></thead>
+      <tbody>
+      {% for t in tasks %}
+      <tr class="{{ 'table-light text-muted' if t.status == '対象外' }}">
+        <td>{{ due(t.due_date, t.is_open and c.status == '進行中') }}</td>
+        <td><a href="{{ R }}/tasks/{{ t.id }}">{{ t.title }}</a>
+          {% if t.staff_visible %}<i class="bi bi-person-check sg-muted" title="本人のチェックリストに表示"></i>{% endif %}
+          {% if t.id in editable and t.is_open and t.handler_dept_id == user.department_id %}<span class="badge bg-primary-subtle text-primary-emphasis">担当</span>{% endif %}</td>
+        <td class="small">{{ handler(t) }}</td>
+        <td>{{ status_badge(t.status) }}</td>
+        <td class="small sg-muted">{% if t.done_at %}{{ t.done_at.strftime('%m/%d') }} {{ t.done_by.name if t.done_by }}{% endif %}
+          {% if t.rec_number %}<br>No. {{ t.rec_number }}{% endif %}{% if t.rec_photo %} <i class="bi bi-image"></i>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div></div>
+  </div>
+
+  <div class="col-xl-4">
+    {% if hr %}
+    {% if c.status == '進行中' %}
+    <form method="post" action="{{ R }}/cases/{{ c.id }}/action" class="card mb-3">{{ csrf_field() }}
+      <div class="card-header">完了確認</div>
+      <div class="card-body small">
+        {% if prog.open %}未完了のタスクが {{ prog.open }} 件あります。すべて完了または対象外にすると完了確認できます。
+        {% else %}すべてのタスクが完了しました。完了確認すると職員情報（在籍状況・所属など）に反映されます。{% endif %}
+      </div>
+      <div class="card-footer"><button name="act" value="close" class="btn btn-accent btn-sm" {{ 'disabled' if prog.open }}><i class="bi bi-patch-check"></i> 完了確認</button></div>
+    </form>
+    <form method="post" action="{{ R }}/cases/{{ c.id }}/action" class="card mb-3">{{ csrf_field() }}
+      <div class="card-header">{{ c.date_label }}の変更</div>
+      <div class="card-body">
+        <input type="date" name="event_date" class="form-control mb-2" value="{{ c.event_date|d }}">
+        {% if c.kind == 'transfer' %}<select name="to_dept" class="form-select mb-2">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == c.to_dept_id }}>{{ d.name }}</option>{% endfor %}</select>{% endif %}
+        <div class="form-text">未完了タスクの期限を自動で再計算します（個別に期限を変えたタスクは除く）。</div>
+      </div>
+      <div class="card-footer"><button name="act" value="date" class="btn btn-sm btn-outline-primary">変更して再計算</button></div>
+    </form>
+    <details class="card mb-3"><summary class="card-header">タスクを個別に追加</summary>
+      <form method="post" action="{{ R }}/cases/{{ c.id }}/action" class="card-body">{{ csrf_field() }}
+        <input name="title" class="form-control form-control-sm mb-2" placeholder="項目名" required>
+        <div class="row g-2 mb-2">
+          <div class="col-7"><select name="handler" class="form-select form-select-sm">{% for d in handler_depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}<option value="self">本人</option></select></div>
+          <div class="col-5"><div class="input-group input-group-sm"><input name="offset_days" type="number" class="form-control" value="0"><span class="input-group-text">日</span></div></div>
+        </div>
+        <select name="category" class="form-select form-select-sm mb-2">{% for k,l in CATEGORIES.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+        <div class="row g-2 mb-2">
+          <div class="col-7"><select name="system" class="form-select form-select-sm"><option value="">（システムなし）</option>{% for x in systems %}<option value="{{ x.id }}">{{ x.name }}</option>{% endfor %}</select></div>
+          <div class="col-5"><select name="account_action" class="form-select form-select-sm"><option value="">—</option>{% for a in ACCOUNT_ACTIONS %}<option>{{ a }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="mb-2">{% for k,l in RECORD_FIELDS.items() %}<label class="form-check form-check-inline small"><input type="checkbox" class="form-check-input" name="required" value="{{ k }}"> {{ l }}必須</label>{% endfor %}</div>
+        <textarea name="description" class="form-control form-control-sm mb-2" rows="2" placeholder="説明"></textarea>
+        <button name="act" value="add_task" class="btn btn-sm btn-outline-primary">追加</button>
+        <button name="act" value="regen" class="btn btn-sm btn-link" formnovalidate title="テンプレート編集後や、アカウント・貸与物を追加した後に">テンプレートから不足分を追加</button>
+      </form>
+    </details>
+    {% endif %}
+    {% endif %}
+    <div class="card mb-3"><div class="card-header">備考</div>
+      {% if hr %}<form method="post" action="{{ R }}/cases/{{ c.id }}/action" class="card-body">{{ csrf_field() }}
+        <textarea name="note" class="form-control form-control-sm mb-2" rows="3">{{ c.note }}</textarea>
+        <button name="act" value="note" class="btn btn-sm btn-outline-secondary">保存</button></form>
+      {% else %}<div class="card-body small" style="white-space:pre-wrap">{{ c.note or '—' }}</div>{% endif %}
+    </div>
+    {% if hr %}
+    <form method="post" action="{{ R }}/cases/{{ c.id }}/action" class="card card-body">{{ csrf_field() }}
+      {% if c.status == '進行中' %}
+      <div class="input-group input-group-sm"><input name="reason" class="form-control" placeholder="取消理由（入職辞退など）" required>
+      <button name="act" value="cancel" class="btn btn-outline-danger" data-confirm="この手続きを取消しますか？">取消</button></div>
+      {% else %}
+      <button name="act" value="reopen" class="btn btn-sm btn-outline-warning" data-confirm="手続きを再開しますか？">手続きを再開する</button>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}テンプレート項目{% endblock %}
+{% block content %}
+{% set v = it %}
+<nav class="small mb-2"><a href="{{ R }}/templates">手続きテンプレート</a> / <a href="{{ R }}/templates/{{ t.id }}">{{ t.name }} {{ t.version_label }}</a></nav>
+<h1 class="h5">項目の{{ '編集' if it else '追加' }}</h1>
+<form method="post" class="card">{{ csrf_field() }}<div class="card-body row g-3">
+  <div class="col-md-8"><label class="form-label">項目名</label><input name="title" class="form-control" value="{{ v.title if v }}" required></div>
+  <div class="col-md-4"><label class="form-label">分類</label><select name="category" class="form-select">{% for k,l in CATEGORIES.items() %}<option value="{{ k }}" {{ 'selected' if v and v.category == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-12"><label class="form-label">説明・手順（担当者・本人に表示）</label><textarea name="description" class="form-control" rows="2">{{ v.description if v }}</textarea></div>
+  <div class="col-md-4"><label class="form-label">担当</label><select name="handler" class="form-select">
+    <option value="">（システム／貸与物の管理部署）</option>
+    {% for d in handler_depts %}<option value="{{ d.id }}" {{ 'selected' if v and v.handler_dept_id == d.id }}>{{ d.name }}</option>{% endfor %}
+    <option value="target" {{ 'selected' if v and v.handler_target }}>配属先部署（異動は異動先）</option>
+    <option value="self" {{ 'selected' if v and v.is_self }}>職員本人</option></select></div>
+  <div class="col-md-4"><label class="form-label">期限（{{ DATE_LABEL[t.kind] }}からの日数）</label>
+    <div class="input-group"><input type="number" name="offset_days" class="form-control" value="{{ v.offset_days if v else 0 }}"><span class="input-group-text">日（前はマイナス）</span></div></div>
+  <div class="col-md-4"><label class="form-label">並び順</label><input type="number" name="sort" class="form-control" value="{{ v.sort if v else 100 }}"></div>
+
+  <div class="col-12"><hr class="my-1"><div class="fw-bold small">追加条件（未選択＝全員に適用）</div></div>
+  <div class="col-md-4"><label class="form-label">職種</label><select name="cond_job_types" class="form-select" multiple size="6">{% for d in jobs %}<option value="{{ d.id }}" {{ 'selected' if v and d.id in ids_of(v.cond_job_types) }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">雇用形態</label><select name="cond_emp_types" class="form-select" multiple size="6">{% for d in emps %}<option value="{{ d.id }}" {{ 'selected' if v and d.id in ids_of(v.cond_emp_types) }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">配属先（異動は異動先）</label><select name="cond_depts" class="form-select" multiple size="6">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if v and d.id in ids_of(v.cond_depts) }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-12"><label class="form-check"><input type="checkbox" class="form-check-input" name="cond_designated" value="1" {{ 'checked' if v and v.cond_designated }}> 届出上の配置（専従・専任など）が登録された職員のみ</label>
+    <div class="form-text">Ctrl / ⌘ キーを押しながらクリックで複数選択。</div></div>
+
+  <div class="col-12"><hr class="my-1"><div class="fw-bold small">台帳との連動</div></div>
+  <div class="col-md-4"><label class="form-label">対象システム</label><select name="system" class="form-select"><option value="">—</option>{% for x in systems %}<option value="{{ x.id }}" {{ 'selected' if v and v.system_id == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">アカウント操作</label><select name="account_action" class="form-select"><option value="">—</option>{% for a in ACCOUNT_ACTIONS %}<option {{ 'selected' if v and v.account_action == a }}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">貸与物</label><select name="lend_type" class="form-select"><option value="">—</option>{% for x in lendtypes %}<option value="{{ x.id }}" {{ 'selected' if v and v.lend_type_id == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label">展開</label><select name="expand" class="form-select">{% for k,l in EXPANDS.items() %}<option value="{{ k }}" {{ 'selected' if v and v.expand == k }}>{{ l }}</option>{% endfor %}</select>
+    <div class="form-text">「有効アカウントごと」：退職・異動時に、その職員の停止されていないアカウント1つずつにタスクを作成（担当はシステムの管理部署）。「貸与中の物品ごと」も同様。</div></div>
+  <div class="col-md-6"><label class="form-label">完了に必要な記録</label><div>{% for k,l in RECORD_FIELDS.items() %}<label class="form-check form-check-inline"><input type="checkbox" class="form-check-input" name="required" value="{{ k }}" {{ 'checked' if v and k in v.required.split(',') }}> {{ l }}</label>{% endfor %}</div></div>
+
+  <div class="col-12"><hr class="my-1"><div class="fw-bold small">本人画面</div></div>
+  <div class="col-md-6"><label class="form-check"><input type="checkbox" class="form-check-input" name="staff_visible" value="1" {{ 'checked' if v and v.staff_visible }}> 本人のチェックリストに表示（本人担当は常に表示）</label></div>
+  <div class="col-md-6"><label class="form-label">本人画面での区分</label><select name="phase" class="form-select">{% for k,l in PHASES.items() %}<option value="{{ k }}" {{ 'selected' if v and v.phase == k }}>{{ l }}</option>{% endfor %}</select></div>
+</div>
+<div class="card-footer d-flex gap-2"><button class="btn btn-accent">保存</button><a href="{{ R }}/templates/{{ t.id }}" class="btn btn-link">戻る</a>
+{% if it %}<button name="act" value="delete" class="btn btn-outline-danger ms-auto" formnovalidate data-confirm="この項目を削除しますか？">削除</button>{% endif %}</div>
+</form>
+{% endblock %}

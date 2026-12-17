@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}退職者 監査一覧{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ R }}/reports">記録・帳票</a></nav>
+<h1 class="h4">監査向け：退職者のアカウント停止日・貸与物返却日</h1>
+<p class="sg-muted">セキュリティ監査・内部監査で「退職者のアカウントが適切な時期に停止されたか」「貸与物が回収されたか」を示すための一覧です。日付はシステムに記録された実施日です。</p>
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">退職日の期間</label><div class="input-group input-group-sm">
+    <input type="date" name="from" value="{{ start|d }}" class="form-control"><span class="input-group-text">〜</span><input type="date" name="to" value="{{ end|d }}" class="form-control"></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">表示</button></div>
+  <div class="col-auto ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" target="_blank" href="?from={{ start|d }}&to={{ end|d }}&print=1"><i class="bi bi-printer"></i> 印刷・PDF</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?from={{ start|d }}&to={{ end|d }}&csv=1"><i class="bi bi-filetype-csv"></i> CSV</a></div>
+</form>
+{% for r in rows %}{% set s = r.staff %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between"><span><a href="{{ R }}/staff/{{ s.id }}">{{ s.name }}</a>（{{ s.staff_no }}）{{ s.department.name if s.department }}／{{ s.job_type.name if s.job_type }}</span><span>退職日 <b>{{ r.retire|d }}</b></span></div>
+  <div class="row g-0">
+    <div class="col-md-7"><table class="table table-sm mb-0">
+      <thead><tr><th>システム</th><th>ID</th><th>停止日</th><th>退職日から</th><th>記録者</th></tr></thead>
+      <tbody>{% for a in r.accounts %}<tr class="{{ 'table-danger' if not a.stop_date else ('table-warning' if a.lag and a.lag > 1 else '') }}">
+        <td>{{ a.system.name }}</td><td><code>{{ a.account_id }}</code></td><td>{{ a.stop_date|d if a.stop_date else '未停止' }}</td>
+        <td>{{ ('%+d日'|format(a.lag)) if a.lag is not none else '' }}</td><td class="small">{{ a.recorded_by }}</td></tr>
+      {% else %}<tr><td colspan="5" class="sg-muted">アカウント記録なし</td></tr>{% endfor %}</tbody></table></div>
+    <div class="col-md-5"><table class="table table-sm mb-0">
+      <thead><tr><th>貸与物</th><th>番号</th><th>返却日</th></tr></thead>
+      <tbody>{% for l in r.lends %}<tr class="{{ 'table-danger' if l.status == '貸与中' }}"><td>{{ l.lend_type.name }}</td><td>{{ l.item_no }}</td><td>{{ l.returned_date|d if l.returned_date else l.status }}</td></tr>
+      {% else %}<tr><td colspan="3" class="sg-muted">貸与記録なし</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+</div>
+{% else %}<p class="sg-muted">期間内の退職者はいません。</p>{% endfor %}
+{% endblock %}

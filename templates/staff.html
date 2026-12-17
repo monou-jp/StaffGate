@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, kind_badge, csrf_field with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+{% set hr = user.role in ('admin','hr') %}
+<nav class="small mb-2"><a href="{{ R }}/staff">職員</a></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1">{{ s.name }} <span class="sg-muted fs-6">{{ s.kana }}</span> {{ status_badge(s.status) }}</h1>
+    <div class="small">職員番号 {{ s.staff_no }} ｜ {{ s.department.name if s.department }} ｜ {{ s.job_type.name if s.job_type }} ／ {{ s.emp_type.name if s.emp_type }}
+      ｜ 入職 {{ s.hire_date|d or '—' }}{% if s.retire_date %} ｜ 退職 {{ s.retire_date|d }}{% endif %}</div>
+    {% if s.designated_role %}<div class="mt-1"><span class="badge bg-warning text-dark"><i class="bi bi-award"></i> 届出上の配置：{{ s.designated_role }}</span></div>{% endif %}
+  </div>
+  {% if hr %}
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ R }}/staff/{{ s.id }}/edit" class="btn btn-sm btn-outline-secondary">編集</a>
+    <div class="dropdown"><button class="btn btn-sm btn-accent dropdown-toggle" data-bs-toggle="dropdown">手続きを開始</button>
+      <ul class="dropdown-menu">{% for k,l in KINDS.items() %}<li><a class="dropdown-item" href="{{ R }}/cases/new?kind={{ k }}&staff={{ s.id }}">{{ l }}</a></li>{% endfor %}</ul></div>
+    <form method="post" action="{{ R }}/staff/{{ s.id }}/login">{{ csrf_field() }}
+      <button class="btn btn-sm btn-outline-secondary" data-confirm="{{ '本人用ログインのパスワードを再発行しますか？' if login else '本人用ログインを発行しますか？' }}"><i class="bi bi-key"></i> 本人用ログイン{{ '再発行' if login else '発行' }}</button></form>
+  </div>
+  {% endif %}
+</div>
+{% if s.note and full %}<div class="alert alert-light border small">{{ s.note }}</div>{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">手続き</div>
+      <ul class="list-group list-group-flush">{% for c in cases %}
+        <li class="list-group-item d-flex justify-content-between"><a href="{{ R }}/cases/{{ c.id }}">{{ kind_badge(c.kind) }} {{ c.date_label }} {{ c.event_date|d }}</a>{{ status_badge(c.status) }}</li>
+      {% else %}<li class="list-group-item sg-muted">なし</li>{% endfor %}</ul>
+    </div>
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between"><span>アカウント（現在の状態）</span><a href="{{ R }}/accounts?q={{ s.staff_no }}" class="small">記録する</a></div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>システム</th><th>ID</th><th>最新の操作</th><th>日付</th></tr></thead>
+        <tbody>{% for r in states.values()|sort(attribute='system.sort') %}
+          <tr class="{{ 'table-danger' if s.status == '退職' and r.action != '停止' }}"><td>{{ r.system.name }}</td><td><code>{{ r.account_id }}</code></td><td>{{ status_badge(r.action) }}</td><td class="small">{{ r.action_date|d }}</td></tr>
+        {% else %}<tr><td colspan="4" class="sg-muted">記録なし</td></tr>{% endfor %}</tbody></table></div>
+      {% if acct_hist %}<details class="card-body py-2 small"><summary>履歴（{{ acct_hist|length }}件）</summary>
+        <table class="table table-sm mb-0">{% for r in acct_hist %}<tr><td>{{ r.action_date|d }}</td><td>{{ r.system.name }}</td><td>{{ r.action }}</td><td>{{ r.privilege }}</td><td>{{ r.recorded_by.name if r.recorded_by }}</td></tr>{% endfor %}</table></details>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between"><span>貸与物</span><a href="{{ R }}/lends?q={{ s.staff_no }}&status=" class="small">貸与物台帳</a></div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>種別</th><th>管理番号</th><th>貸与日</th><th>状態</th><th>返却日</th></tr></thead>
+        <tbody>{% for l in lends %}
+          <tr><td>{{ l.lend_type.name }}</td><td>{{ l.item_no }}</td><td class="small">{{ l.lent_date|d }}</td><td>{{ status_badge(l.status) }}</td><td class="small">{{ l.returned_date|d }}</td></tr>
+        {% else %}<tr><td colspan="5" class="sg-muted">なし</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+    {% if show_docs %}
+    <div class="card mb-3"><div class="card-header">提出書類</div>
+      <ul class="list-group list-group-flush">{% for d in docs %}
+        <li class="list-group-item d-flex justify-content-between"><span>{{ d.doc_type.name }}</span><span>{{ status_badge(d.status) }} <span class="sg-muted">{{ d.submitted_date|d }}</span></span></li>
+      {% else %}<li class="list-group-item sg-muted">なし</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if hr %}<div class="card"><div class="card-body small">本人用ログイン：{% if login %}<code>{{ login.login_id }}</code>（最終ログイン {{ login.last_login|dt or '—' }}）{% else %}未発行{% endif %}</div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

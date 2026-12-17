@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, status_badge, progress_bar with context %}
+{% block title %}手続き一覧{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <h1 class="h4 mb-0">手続き一覧</h1>
+  {% if user.role in ('admin','hr') %}<a href="{{ R }}/cases/new" class="btn btn-accent btn-sm"><i class="bi bi-plus-lg"></i> 手続きを登録</a>{% endif %}
+</div>
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">状態</label><select name="status" class="form-select form-select-sm">
+    <option value="">すべて</option>{% for s in CASE_STATUS %}<option {{ 'selected' if st == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">種類</label><select name="kind" class="form-select form-select-sm">
+    <option value="">すべて</option>{% for k,l in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">氏名・職員番号</label><input name="q" value="{{ kw }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">検索</button></div>
+</form>
+<p class="sg-muted mb-1">部署ごとの進捗：<span class="px-1 dept-ok">完了</span> <span class="px-1 dept-open">未完了あり</span> <span class="px-1 dept-over">期限超過あり</span>（数字は 完了/対象）</p>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm table-hover mb-0">
+  <thead><tr><th>予定日</th><th>種類</th><th>対象者</th><th>所属</th><th style="min-width:140px">進捗</th>
+    {% for d in handler_depts %}<th class="dept-cell">{{ d.name|replace('課','')|replace('室','')|truncate(5, True, '') }}</th>{% endfor %}<th class="dept-cell">本人</th><th>状態</th></tr></thead>
+  <tbody>
+  {% for c in cases %}{% set p = prog[c.id] %}
+  <tr>
+    <td class="nowrap {{ 'text-danger' if c.event_date < today and c.status == '進行中' }}">{{ c.event_date|dw }}</td>
+    <td>{{ kind_badge(c.kind) }}</td>
+    <td class="nowrap"><a href="{{ R }}/cases/{{ c.id }}">{{ c.staff.name }}</a> <span class="sg-muted">{{ c.staff.staff_no }}</span></td>
+    <td class="small nowrap">{{ c.staff.department.name if c.staff.department }}{% if c.kind == 'transfer' %} → {{ c.to_dept.name if c.to_dept }}{% endif %}</td>
+    <td>{{ progress_bar(p) }}</td>
+    {% for d in handler_depts + [None] %}{% set key = d.name if d else '本人' %}{% set x = p.by_dept.get(key) %}
+      {% if not x or x.total == 0 %}<td class="dept-cell dept-none">—</td>
+      {% else %}<td class="dept-cell {{ 'dept-over' if x.overdue else ('dept-ok' if x.done == x.total else 'dept-open') }}">{{ x.done }}/{{ x.total }}</td>{% endif %}
+    {% endfor %}
+    <td>{{ status_badge(c.status) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="20" class="text-center sg-muted py-4">該当する手続きはありません</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

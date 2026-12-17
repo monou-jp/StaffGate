@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}ログイン情報の発行{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-7 col-lg-5">
+<div class="card border-success"><div class="card-body">
+  <h1 class="h5"><i class="bi bi-key"></i> {{ who }} さんのログイン情報</h1>
+  <p class="small text-danger">この画面は一度しか表示されません。本人へ封書などで直接渡してください。初回ログイン時にパスワード変更が求められます。</p>
+  <table class="table"><tr><th>ログインID</th><td><code class="fs-5">{{ login_id }}</code></td></tr>
+  <tr><th>仮パスワード</th><td><code class="fs-5">{{ pw }}</code></td></tr></table>
+  <div class="d-flex gap-2"><button class="btn btn-outline-secondary no-print" data-print><i class="bi bi-printer"></i> 印刷</button>
+  <a href="{{ R }}{{ back }}" class="btn btn-accent no-print">閉じる</a></div>
+</div></div></div></div>
+{% endblock %}

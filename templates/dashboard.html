@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, due, handler, progress_bar with context %}
+{% block title %}ホーム{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+  <div>
+    <h1 class="h4 mb-0">ホーム</h1>
+    <div class="sg-muted">{{ today|dw }} ｜ {{ user.role_label }}{% if user.department %}／{{ user.department.name }}{% endif %}</div>
+  </div>
+  {% if user.role in ('admin','hr') %}
+  <div class="d-flex gap-2">
+    <a href="{{ R }}/cases/new?kind=hire" class="btn btn-accent btn-sm"><i class="bi bi-person-plus"></i> 入職を登録</a>
+    <a href="{{ R }}/cases/new?kind=retire" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-dash"></i> 退職</a>
+    <a href="{{ R }}/cases/new?kind=transfer" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> 異動</a>
+    <a href="{{ R }}/cases/new" class="btn btn-outline-secondary btn-sm">休職・復職</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><a href="{{ R }}/tasks?status=overdue" class="card card-body text-decoration-none {{ 'border-danger' if overdue }}">
+    <div class="stat {{ 'text-danger' if overdue else 'text-body' }}">{{ overdue|length }}</div><div class="stat-label">担当タスク 期限超過</div></a></div>
+  <div class="col-6 col-md-3"><a href="{{ R }}/tasks?status=soon" class="card card-body text-decoration-none">
+    <div class="stat text-body">{{ upcoming|length }}</div><div class="stat-label">担当タスク 期限が近い</div></a></div>
+  <div class="col-6 col-md-3"><a href="{{ R }}/accounts" class="card card-body text-decoration-none {{ 'border-danger' if warn_count }}">
+    <div class="stat {{ 'text-danger' if warn_count else 'text-body' }}">{{ warn_count }}</div><div class="stat-label">停止・権限変更 未記録のアカウント</div></a></div>
+  <div class="col-6 col-md-3"><a href="{{ R }}/lends?status=retired" class="card card-body text-decoration-none {{ 'border-warning' if unret_count }}">
+    <div class="stat text-body">{{ unret_count }}</div><div class="stat-label">退職者（予定含む）の未返却</div></a></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between"><span><i class="bi bi-list-check"></i> 担当タスク（期限超過・期限間近）</span><a href="{{ R }}/tasks" class="small">すべて</a></div>
+      <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>期限</th><th>項目</th><th>対象者</th><th>担当</th></tr></thead>
+        <tbody>
+        {% for t in overdue + upcoming %}
+          <tr><td>{{ due(t.due_date) }}</td>
+            <td><a href="{{ R }}/tasks/{{ t.id }}">{{ t.title }}</a></td>
+            <td class="nowrap">{{ kind_badge(t.case.kind) }} {{ t.case.staff.name }}</td>
+            <td class="small">{{ handler(t) }}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-center sg-muted py-3">期限が迫っている担当タスクはありません</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+    {% if warns %}
+    <div class="card border-danger mb-3">
+      <div class="card-header text-danger"><i class="bi bi-shield-exclamation"></i> 退職・異動後に停止／権限変更が記録されていないアカウント</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>区分</th><th>職員</th><th>システム</th><th>基準日</th><th>経過</th></tr></thead>
+        <tbody>{% for w in warns %}
+        <tr><td>{{ w.type }}</td><td><a href="{{ R }}/staff/{{ w.staff.id }}">{{ w.staff.name }}</a></td>
+          <td>{{ w.system.name }}{% if w.system.privileged %} <span class="badge bg-danger">特権・外部</span>{% endif %}</td>
+          <td>{{ w.base_date|d }}</td><td class="text-danger fw-bold">{{ w.days }}日</td></tr>
+        {% endfor %}</tbody></table></div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between"><span><i class="bi bi-calendar-event"></i> 直近の手続き（前後30日）</span><a href="{{ R }}/cases" class="small">進行中 {{ active_cases }}件</a></div>
+      <ul class="list-group list-group-flush">
+      {% for c in coming %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between"><a href="{{ R }}/cases/{{ c.id }}" class="text-decoration-none">{{ kind_badge(c.kind) }} {{ c.staff.name }}</a>
+            <span class="small nowrap {{ 'text-danger' if c.event_date < today }}">{{ c.date_label }} {{ c.event_date|dw }}</span></div>
+          <div class="mt-1">{{ progress_bar(progress[c.id]) }}</div>
+        </li>
+      {% else %}<li class="list-group-item sg-muted">予定はありません</li>{% endfor %}
+      </ul>
+    </div>
+    {% if unret %}
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-box-seam"></i> 退職者（予定含む）の未返却</div>
+      <ul class="list-group list-group-flush">{% for l in unret %}
+        <li class="list-group-item d-flex justify-content-between"><span><a href="{{ R }}/staff/{{ l.staff.id }}">{{ l.staff.name }}</a> — {{ l.lend_type.name }} {{ l.item_no }}</span>
+          <span class="small sg-muted">退職 {{ l.retire_on|d }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

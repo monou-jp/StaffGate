@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}システム設定{% endblock %}
+{% block content %}
+<h1 class="h4">システム設定</h1>
+<form method="post" class="card">{{ csrf_field() }}<div class="card-body row g-3">
+  {% for key, label, typ in labels %}
+  <div class="{{ 'col-12' if typ == 'textarea' else 'col-md-6' }}"><label class="form-label">{{ label }}</label>
+    {% if typ == 'textarea' %}<textarea name="{{ key }}" class="form-control" rows="5" placeholder="2026-12-29&#10;2026-12-30">{{ vals[key] }}</textarea>
+    {% else %}<input name="{{ key }}" class="form-control" value="{{ vals[key] }}" type="{{ 'number' if typ == 'int' else 'text' }}">{% endif %}</div>
+  {% endfor %}
+</div><div class="card-footer d-flex gap-2"><button class="btn btn-accent">保存</button>
+  <button name="act" value="gen_token" class="btn btn-outline-secondary ms-auto" data-confirm="APIトークンを新しく生成しますか？（連携先の設定変更が必要です）">APIトークンを生成</button></div></form>
+<div class="card card-body mt-3 small">
+  <div class="fw-bold">連携API（読み取り専用）</div>
+  <p class="mb-1">ヘッダ <code>Authorization: Bearer &lt;トークン&gt;</code> を付けて呼び出します。院内LANのみに公開してください。</p>
+  <ul class="mb-0"><li><code>GET /api/v1/movements?since=YYYY-MM-DD</code> 入職・退職・異動・休職・復職の一覧（電話帳・施設基準管理・研修管理・抗体価管理向け）</li>
+  <li><code>GET /api/v1/accounts</code> 現在のアカウント状態（サイバーセキュリティ対策管理の棚卸し向け）</li>
+  <li><code>GET /api/v1/health</code> 稼働確認（認証不要）</li></ul>
+</div>
+{% endblock %}

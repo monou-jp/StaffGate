@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, csrf_field with context %}
+{% block title %}アカウント{% endblock %}
+{% block content %}
+<h1 class="h4">アカウントの発行・停止記録</h1>
+<div class="card mb-3 {{ 'border-danger' if warns }}">
+  <div class="card-header {{ 'text-danger' if warns }}"><i class="bi bi-shield-exclamation"></i> 警告：退職日・異動日を過ぎても停止／権限変更が記録されていない（{{ warns|length }}件）</div>
+  {% if warns %}<div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>区分</th><th>職員</th><th>システム</th><th>現在</th><th>基準日</th><th>経過</th><th></th></tr></thead>
+    <tbody>{% for w in warns %}
+    <tr><td>{{ w.type }}</td><td><a href="{{ R }}/staff/{{ w.staff.id }}">{{ w.staff.name }}</a> <span class="sg-muted">{{ w.staff.staff_no }}</span></td>
+      <td>{{ w.system.name }}{% if w.system.privileged %} <span class="badge bg-danger">特権・外部</span>{% endif %}</td>
+      <td>{{ w.record.action }} {{ w.record.action_date|d }}</td><td>{{ w.base_date|d }}</td><td class="text-danger fw-bold">{{ w.days }}日</td>
+      <td>{% if w.case %}<a href="{{ R }}/cases/{{ w.case.id }}" class="small">手続き</a>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<div class="card-body sg-muted">警告はありません。</div>{% endif %}
+</div>
+
+<div class="row g-3">
+  {% if editable and user.role != 'auditor' %}
+  <div class="col-lg-4">
+    <form method="post" action="{{ R }}/accounts/new" class="card">{{ csrf_field() }}
+      <div class="card-header">記録する（手続き外の発行・権限変更など）</div>
+      <div class="card-body">
+        <label class="form-label">職員</label>
+        <input class="form-control form-control-sm mb-1" placeholder="絞り込み" value="{{ kw }}" oninput="var q=this.value;[...document.querySelectorAll('#acc_staff option')].forEach(o=>o.hidden=q&&o.textContent.indexOf(q)<0)">
+        <select name="staff_id" id="acc_staff" class="form-select mb-2" size="5" required>{% for s in staff_all %}<option value="{{ s.id }}" {{ 'hidden' if kw and kw not in s.name and kw not in s.staff_no }}>{{ s.staff_no }} {{ s.name }}（{{ s.status }}）</option>{% endfor %}</select>
+        <label class="form-label">システム</label><select name="system" class="form-select mb-2">{% for x in editable %}<option value="{{ x.id }}">{{ x.name }}</option>{% endfor %}</select>
+        <div class="row g-2 mb-2"><div class="col-6"><label class="form-label">操作</label><select name="action" class="form-select">{% for a in ACCOUNT_ACTIONS %}<option>{{ a }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">日付</label><input type="date" name="action_date" class="form-control" value="{{ today|d }}"></div></div>
+        <label class="form-label">アカウントID</label><input name="account_id" class="form-control mb-2" placeholder="空欄なら前回のIDを引き継ぎ">
+        <label class="form-label">権限・利用者区分</label><input name="privilege" class="form-control mb-2">
+        <label class="form-label">備考</label><input name="note" class="form-control">
+      </div>
+      <div class="card-footer"><button class="btn btn-accent btn-sm">記録</button></div>
+    </form>
+  </div>
+  {% endif %}
+  <div class="{{ 'col-lg-8' if editable and user.role != 'auditor' else 'col-12' }}">
+    <form class="row g-2 align-items-end mb-2">
+      <div class="col-auto"><label class="form-label">システム</label><select name="system" class="form-select form-select-sm"><option value="">すべて</option>{% for x in systems %}<option value="{{ x.id }}" {{ 'selected' if sys_id == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+      <div class="col-auto"><label class="form-label">氏名・番号・ID</label><input name="q" value="{{ kw }}" class="form-control form-control-sm"></div>
+      <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">検索</button></div>
+    </form>
+    <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+      <thead><tr><th>日付</th><th>職員</th><th>システム</th><th>操作</th><th>ID</th><th>権限</th><th>記録者</th></tr></thead>
+      <tbody>{% for r in recs %}
+      <tr><td class="small nowrap">{{ r.action_date|d }}</td><td class="nowrap">{{ r.staff.name }} <span class="sg-muted">{{ r.staff.staff_no }}</span></td><td>{{ r.system.name }}</td>
+        <td>{{ status_badge(r.action) }}</td><td><code>{{ r.account_id }}</code></td><td class="small">{{ r.privilege }}</td>
+        <td class="small">{{ r.recorded_by.name if r.recorded_by }}{% if r.case %} <a href="{{ R }}/cases/{{ r.case.id }}" title="手続きから記録"><i class="bi bi-link-45deg"></i></a>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="7" class="sg-muted text-center py-3">記録なし</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="sg-muted mt-1">最新300件まで表示。全件は CSV 出力から。</div>
+  </div>
+</div>
+{% endblock %}

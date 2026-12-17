@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, kind_badge, due, csrf_field with context %}
+{% block title %}自分のチェックリスト{% endblock %}
+{% block content %}
+<h1 class="h4">{{ s.name }} さんのチェックリスト</h1>
+{% for c in cases %}<div class="alert alert-info py-2">{{ kind_badge(c.kind) }} {{ c.date_label }}：<b>{{ c.event_date|dw }}</b>{% if c.kind == 'hire' and c.event_date > today %}（あと{{ (c.event_date - today).days }}日）{% endif %}</div>{% endfor %}
+{% set groups = [('before','初日までに準備すること'),('first_day','初日にやること'),('first_week','初週にやること'),('','そのほか（病院側の準備状況）')] %}
+{% for key, label in groups %}
+  {% set items = tasks|selectattr('phase','equalto',key)|list %}
+  {% if items %}
+  <div class="card mb-3 checklist"><div class="card-header">{{ label }}</div>
+  <ul class="list-group list-group-flush">
+  {% for t in items %}
+    <li class="list-group-item d-flex align-items-start gap-2">
+      {% if t.is_self %}
+      <form method="post" class="m-0">{{ csrf_field() }}<input type="hidden" name="task_id" value="{{ t.id }}">
+        {% if t.status == '完了' %}<button name="act" value="undo" class="btn btn-sm btn-success" title="未完了に戻す"><i class="bi bi-check-square"></i></button>
+        {% else %}<button name="act" value="done" class="btn btn-sm btn-outline-secondary" title="完了にする"><i class="bi bi-square"></i></button>{% endif %}
+      </form>
+      {% else %}<span class="pt-1">{{ status_badge(t.status) }}</span>{% endif %}
+      <div class="flex-grow-1">
+        <div class="{{ 'done' if t.status == '完了' }}">{{ t.title }}</div>
+        {% if t.description %}<div class="sg-muted" style="white-space:pre-wrap">{{ t.description }}</div>{% endif %}
+        {% if not t.is_self %}<div class="sg-muted">担当：{{ t.handler_dept.name if t.handler_dept }}</div>{% endif %}
+      </div>
+      <div class="small text-end">{{ due(t.due_date, t.status != '完了') }}</div>
+    </li>
+  {% endfor %}
+  </ul></div>
+  {% endif %}
+{% endfor %}
+{% if not tasks %}<div class="alert alert-light border">現在、確認が必要な項目はありません。</div>{% endif %}
+
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-header">提出書類</div>
+    <ul class="list-group list-group-flush">{% for d in docs %}
+      <li class="list-group-item"><div class="d-flex justify-content-between"><span>{{ d.doc_type.name }}</span>{{ status_badge(d.status) }}</div>
+        {% if d.doc_type.description and d.status == '未提出' %}<div class="sg-muted">{{ d.doc_type.description }}</div>{% endif %}</li>
+    {% else %}<li class="list-group-item sg-muted">なし</li>{% endfor %}</ul></div></div>
+  <div class="col-md-6"><div class="card mb-3"><div class="card-header">貸与されている物品</div>
+    <ul class="list-group list-group-flush">{% for l in lends %}<li class="list-group-item">{{ l.lend_type.name }} {{ l.item_no }} <span class="sg-muted">{{ l.lent_date|d }}〜</span></li>
+    {% else %}<li class="list-group-item sg-muted">なし</li>{% endfor %}</ul></div>
+    <div class="card"><div class="card-header">利用できるシステム</div>
+    <ul class="list-group list-group-flush">{% for r in accts %}<li class="list-group-item">{{ r.system.name }} <code>{{ r.account_id }}</code></li>
+    {% else %}<li class="list-group-item sg-muted">準備中</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

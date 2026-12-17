@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}マスタ：{{ label }}{% endblock %}
+{% block content %}
+<h1 class="h4">マスタ管理</h1>
+<ul class="nav nav-tabs mb-3">{% for k, m in MASTERS.items() %}<li class="nav-item"><a class="nav-link {{ 'active' if k == kind }}" href="{{ R }}/masters/{{ k }}">{{ m[1] }}</a></li>{% endfor %}</ul>
+<p class="sg-muted">履歴を残すため削除はできません。使わなくなったものは「有効」を外してください。</p>
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr>{% for name, lbl, typ in fields %}<th>{{ lbl }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr class="{{ 'text-muted' if not r.active }}">
+    {% for name, lbl, typ in fields %}{% set val = r|attr(name) %}
+    <td class="small">{% if typ == 'bool' %}{{ '✓' if val else '' }}{% elif typ == 'dept' %}{{ val.name if val }}{% elif typ in ('jobs','emps') %}{{ '全員' if not val else ids_of(val)|length ~ '件' }}{% elif typ == 'textarea' %}{{ val|truncate(30) }}{% else %}{{ val }}{% endif %}</td>
+    {% endfor %}<td><a href="?edit={{ r.id }}" class="small">編集</a></td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-lg-4"><form method="post" class="card">{{ csrf_field() }}
+  <div class="card-header">{{ '編集：' ~ edit.name if edit else '追加' }}</div>
+  <div class="card-body">{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  {% for name, lbl, typ in fields %}{% set val = (edit|attr(name)) if edit else None %}
+    {% if typ == 'bool' %}<label class="form-check mb-2"><input type="checkbox" class="form-check-input" name="{{ name }}" value="1" {{ 'checked' if val or (not edit and name == 'active') }}> {{ lbl }}</label>
+    {% elif typ == 'dept' %}<label class="form-label">{{ lbl }}</label><select name="{{ name }}" class="form-select form-select-sm mb-2"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if edit and (edit|attr(name ~ '_id')) == d.id }}>{{ d.name }}</option>{% endfor %}</select>
+    {% elif typ in ('jobs','emps') %}<label class="form-label">{{ lbl }}</label><select name="{{ name }}" multiple size="5" class="form-select form-select-sm mb-2">{% for d in (jobs if typ == 'jobs' else emps) %}<option value="{{ d.id }}" {{ 'selected' if val and d.id in ids_of(val) }}>{{ d.name }}</option>{% endfor %}</select>
+    {% elif typ == 'textarea' %}<label class="form-label">{{ lbl }}</label><textarea name="{{ name }}" class="form-control form-control-sm mb-2" rows="2">{{ val or '' }}</textarea>
+    {% else %}<label class="form-label">{{ lbl }}</label><input name="{{ name }}" type="{{ 'number' if typ == 'int' else 'text' }}" class="form-control form-control-sm mb-2" value="{{ val if val is not none else (100 if typ == 'int' else '') }}" {{ 'required' if name == 'name' }}>{% endif %}
+  {% endfor %}</div>
+  <div class="card-footer"><button class="btn btn-sm btn-accent">保存</button>{% if edit %} <a href="{{ R }}/masters/{{ kind }}" class="btn btn-sm btn-link">新規追加に切替</a>{% endif %}</div>
+</form></div>
+</div>
+{% endblock %}

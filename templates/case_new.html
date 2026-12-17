@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}手続きの登録{% endblock %}
+{% block content %}
+{% set k = f.get('kind') or pre_kind or 'hire' %}
+<h1 class="h4">手続きの登録</h1>
+<p class="sg-muted">対象者と予定日を登録すると、予定日に適用されるテンプレートの版からタスクが自動作成され、各担当部署に割り振られます。</p>
+{% if err %}<div class="alert alert-danger">{{ err }}</div>{% endif %}
+<form method="post" class="card"><div class="card-body">{{ csrf_field() }}
+  <div class="row g-3">
+    <div class="col-sm-4"><label class="form-label">手続きの種類</label>
+      <select name="kind" id="kind" class="form-select">{% for kk,l in KINDS.items() %}<option value="{{ kk }}" {{ 'selected' if kk == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-sm-4"><label class="form-label" id="date-label">予定日</label><input type="date" name="event_date" class="form-control" value="{{ f.get('event_date','') }}" required></div>
+    <div class="col-sm-4 only-transfer"><label class="form-label">異動先</label>
+      <select name="to_dept" class="form-select"><option value="">選択</option>{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if f.get('to_dept') == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+
+    <div class="col-12">
+      <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="staff_mode" value="exist" id="m1" {{ 'checked' if f.get('staff_mode') != 'new' and k != 'hire' or pre_staff }}><label class="form-check-label" for="m1">登録済みの職員</label></div>
+      <div class="form-check form-check-inline only-hire"><input class="form-check-input" type="radio" name="staff_mode" value="new" id="m2" {{ 'checked' if (f.get('staff_mode') == 'new' or (k == 'hire' and not f and not pre_staff)) }}><label class="form-check-label" for="m2">新しく入職する職員を登録</label></div>
+    </div>
+    <div class="col-sm-8 mode-exist"><label class="form-label">対象職員</label>
+      <input class="form-control form-control-sm mb-1" placeholder="一覧を絞り込み（氏名・番号）" oninput="var q=this.value;[...document.querySelectorAll('#staff_sel option')].forEach(o=>o.hidden=q&&o.textContent.indexOf(q)<0)">
+      <select name="staff_id" id="staff_sel" class="form-select" size="6">
+        {% for s in staff_list %}<option value="{{ s.id }}" {{ 'selected' if (f.get('staff_id') == s.id|string) or pre_staff == s.id }}>{{ s.staff_no }} {{ s.name }}（{{ s.department.name if s.department }}／{{ s.job_type.name if s.job_type }}／{{ s.status }}）</option>{% endfor %}
+      </select></div>
+    <div class="col-12 mode-new"><div class="row g-2 border rounded p-2 bg-light">
+      <div class="col-sm-3"><label class="form-label">職員番号</label><input name="staff_no" class="form-control" value="{{ f.get('staff_no','') }}"></div>
+      <div class="col-sm-3"><label class="form-label">氏名</label><input name="name" class="form-control" value="{{ f.get('name','') }}"></div>
+      <div class="col-sm-3"><label class="form-label">ふりがな</label><input name="kana" class="form-control" value="{{ f.get('kana','') }}"></div>
+      <div class="col-sm-3"><label class="form-label">配属先</label><select name="department" class="form-select"><option value="">—</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-sm-3"><label class="form-label">職種</label><select name="job_type" class="form-select"><option value="">—</option>{% for d in jobs %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-sm-3"><label class="form-label">雇用形態</label><select name="emp_type" class="form-select"><option value="">—</option>{% for d in emps %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-12 form-text">住所・生年月日・給与などは登録しません（手続きに必要な最小限の項目のみ）。職種・雇用形態・配属先によって追加される手続き項目が変わります。</div>
+    </div></div>
+    <div class="col-12"><label class="form-label">備考</label><textarea name="note" class="form-control" rows="2">{{ f.get('note','') }}</textarea></div>
+  </div>
+</div>
+<div class="card-footer"><button class="btn btn-accent"><i class="bi bi-magic"></i> 登録してタスクを作成</button> <a href="{{ R }}/cases" class="btn btn-link">キャンセル</a></div>
+</form>
+{% endblock %}

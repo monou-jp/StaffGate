@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}操作ログ{% endblock %}
+{% block content %}
+<h1 class="h4">操作ログ・監査ログ</h1>
+<p class="sg-muted">ログイン、閲覧（職員・手続き・本人画面・写真・帳票）、登録・変更、CSV出力、バックアップ・復元を記録しています。ログは画面から削除できません。</p>
+<form class="row g-2 align-items-end mb-3">
+  <div class="col-auto"><label class="form-label">利用者</label><input name="user" value="{{ q.get('user','') }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label">操作</label><select name="action" class="form-select form-select-sm"><option value="">すべて</option>{% for a in actions %}<option {{ 'selected' if q.get('action') == a }}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><label class="form-label">対象</label><input name="target" value="{{ q.get('target','') }}" class="form-control form-control-sm" placeholder="staff, case など"></div>
+  <div class="col-auto"><label class="form-label">期間</label><div class="input-group input-group-sm"><input type="date" name="from" value="{{ q.get('from','') }}" class="form-control"><span class="input-group-text">〜</span><input type="date" name="to" value="{{ q.get('to','') }}" class="form-control"></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">検索</button></div>
+  <div class="col-auto"><button name="csv" value="1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small">
+  <thead><tr><th>日時</th><th>利用者</th><th>IP</th><th>操作</th><th>対象</th><th>ID</th><th>詳細</th></tr></thead>
+  <tbody>{% for l in rows %}<tr><td class="nowrap">{{ l.ts|dt }}</td><td>{{ l.user_name }}</td><td>{{ l.ip }}</td><td>{{ l.action }}</td><td>{{ l.target }}</td><td>{{ l.target_id }}</td><td>{{ l.detail }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="sg-muted mt-1">最新500件を表示。CSVは条件に合う全件。</div>
+{% endblock %}

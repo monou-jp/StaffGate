@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, csrf_field with context %}
+{% block title %}手続きテンプレート{% endblock %}
+{% block content %}
+<h1 class="h4">手続きテンプレート</h1>
+<p class="sg-muted">種類ごとに「版」を持ち、適用期間で使い分けます。手続き登録時は予定日に適用される版が自動で選ばれます。項目・担当・期限は病院の運用に合わせて編集してください（初期データはサンプルです）。</p>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>種類</th><th>名称</th><th>版</th><th>適用期間</th><th>項目数</th><th>状態</th></tr></thead>
+  <tbody>{% for t in rows %}
+  {% set active = t.valid_from <= today and (not t.valid_to or t.valid_to >= today) %}
+  <tr><td>{{ kind_badge(t.kind) }}</td><td><a href="{{ R }}/templates/{{ t.id }}">{{ t.name }}</a></td><td>{{ t.version_label }}</td>
+    <td class="small">{{ t.valid_from|d }} 〜 {{ t.valid_to|d }}</td><td>{{ counts[t.id] }}</td>
+    <td>{% if active %}<span class="badge bg-success">適用中</span>{% elif t.valid_from > today %}<span class="badge bg-info">将来</span>{% else %}<span class="badge bg-secondary">過去の版</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% if user.role in ('admin','hr') %}
+<form method="post" action="{{ R }}/templates/new" class="card card-body">{{ csrf_field() }}
+  <div class="row g-2 align-items-end">
+    <div class="col-auto"><label class="form-label">種類</label><select name="kind" class="form-select form-select-sm">{% for k,l in KINDS.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><label class="form-label">名称</label><input name="name" class="form-control form-control-sm" placeholder="例：実習生受入れ"></div>
+    <div class="col-auto"><label class="form-label">版</label><input name="version_label" class="form-control form-control-sm" value="第1版"></div>
+    <div class="col-auto"><label class="form-label">適用開始</label><input type="date" name="valid_from" class="form-control form-control-sm" value="{{ today|d }}"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">新しいテンプレートを作成</button></div>
+  </div>
+  <div class="form-text">同じ種類で適用期間が重なる場合は、適用開始日が新しい版が優先されます。既存の版を改版する場合は各テンプレート画面の「改版」を使ってください。</div>
+</form>
+{% endif %}
+{% endblock %}

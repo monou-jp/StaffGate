@@ -1,0 +1,39 @@
+# -----------------------------------------------------------------------------
+# StaffGate - Apache（CGI 設置）用 .htaccess
+#   index.cgi と同じディレクトリに置いてください。手順は docs/deploy-cgi.md
+# -----------------------------------------------------------------------------
+
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+
+# mod_rewrite が使えない場合の保険：秘密情報・ソースになり得るファイルは拒否
+<FilesMatch "\.(py|pyc|db|db-wal|db-shm|db-journal|key|bat|cfg|ini|log|toml|sqlite3?)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # サブディレクトリに設置する場合は合わせて変更（例: /staffgate/）
+    RewriteBase /
+
+    # 1. 公開不要なディレクトリ・ファイルは 403（必ず最初に評価する）
+    RewriteRule ^(data|staffgate|templates|deploy|docs|tests|\.git|\.github|\.venv|venv|__pycache__)(/|$) - [F,L]
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+    RewriteRule \.(py|pyc|db|db-wal|db-shm|db-journal|key|bat|cfg|ini|log|toml)$ - [F,L]
+
+    # 2. 静的ファイル（CSS / JS / フォント）は Apache が直接返す
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^static/ - [L]
+
+    # 3. index.cgi 自身はそのまま
+    RewriteRule ^index\.cgi(/|$) - [L]
+
+    # 4. それ以外はすべてアプリ（index.cgi）へ
+    RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]
+</IfModule>

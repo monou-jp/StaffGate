@@ -1,0 +1,32 @@
+{% macro kind_badge(kind) -%}
+<span class="badge badge-kind-{{ kind }}">{{ KINDS[kind] }}</span>
+{%- endmacro %}
+
+{% macro status_badge(st) -%}
+{% set cls = {'未着手':'secondary','対応中':'info','完了':'success','対象外':'light text-dark border',
+              '進行中':'primary','取消':'dark','貸与中':'warning text-dark','返却済':'success','紛失':'danger','返却不要':'light text-dark border',
+              '未提出':'danger','提出済':'info','確認済':'success','不要':'light text-dark border',
+              '在籍':'success','入職予定':'info','休職':'warning text-dark','退職':'secondary',
+              '発行':'primary','権限変更':'info','変更不要確認':'light text-dark border','停止':'dark'} %}
+<span class="badge bg-{{ cls.get(st, 'secondary') }}">{{ st }}</span>
+{%- endmacro %}
+
+{% macro due(d, open=True) -%}
+{% if not d %}<span class="sg-muted">—</span>
+{% elif open and d < today %}<span class="due-over nowrap"><i class="bi bi-exclamation-triangle-fill"></i> {{ d|d }}（{{ (today - d).days }}日超過）</span>
+{% elif open and d <= soon %}<span class="due-soon nowrap">{{ d|dw }}</span>
+{% else %}<span class="nowrap">{{ d|dw }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro handler(t) -%}
+{% if t.is_self %}<span class="badge bg-light text-dark border"><i class="bi bi-person"></i> 本人</span>{% elif t.handler_dept %}{{ t.handler_dept.name }}{% else %}<span class="text-danger">未設定</span>{% endif %}
+{%- endmacro %}
+
+{% macro progress_bar(p) -%}
+<div class="d-flex align-items-center gap-2">
+  <div class="progress flex-grow-1" style="min-width:60px"><div class="progress-bar {{ 'bg-danger' if p.overdue else 'bg-success' }}" style="width:{{ p.pct }}%"></div></div>
+  <span class="sg-muted nowrap">{{ p.done }}/{{ p.total }}{% if p.overdue %} <span class="text-danger">超過{{ p.overdue }}</span>{% endif %}</span>
+</div>
+{%- endmacro %}
+
+{% macro csrf_field() -%}<input type="hidden" name="_csrf" value="{{ csrf }}">{%- endmacro %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}バックアップ{% endblock %}
+{% block content %}
+<h1 class="h4">バックアップと復元</h1>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center"><span>バックアップ一覧（DB {{ (db_size/1024)|round(1) }} KB）</span>
+    <form method="post" class="m-0">{{ csrf_field() }}<button name="act" value="create" class="btn btn-sm btn-accent">今すぐバックアップ</button></form></div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>ファイル</th><th>作成日時</th><th>サイズ</th><th></th></tr></thead>
+    <tbody>{% for f in files %}<tr><td class="small"><code>{{ f.name }}</code></td><td class="small">{{ f.mtime|dt }}</td><td class="small">{{ (f.size/1024)|round(1) }} KB</td>
+      <td><a href="{{ R }}/backup/download/{{ f.name }}" class="small">ダウンロード</a></td></tr>
+    {% else %}<tr><td colspan="4" class="sg-muted">まだありません</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="card card-body mt-3 small">
+  <div class="fw-bold">定期バックアップ（推奨）</div>
+  <p class="mb-1">サーバのタスクスケジューラ（Windows）や cron（Linux）で、毎日1回以下を実行してください。30世代を残して古いものから削除します。</p>
+  <pre class="bg-light p-2 mb-1">python manage.py backup --keep 30</pre>
+  <p class="mb-0">バックアップ zip には DB と添付写真が含まれます。院外持ち出しは院内規程に従い、暗号化した媒体に保存してください。</p>
+</div></div>
+<div class="col-lg-5"><form method="post" enctype="multipart/form-data" class="card border-warning">{{ csrf_field() }}
+  <div class="card-header">復元</div>
+  <div class="card-body small">
+    <p>バックアップ zip から全データを置き換えます。<b>復元前の状態は自動でバックアップされます。</b>操作中は他の利用者に使用を止めてもらってください。</p>
+    <input type="file" name="file" accept=".zip" class="form-control form-control-sm" required>
+  </div>
+  <div class="card-footer"><button name="act" value="restore" class="btn btn-sm btn-warning" data-confirm="現在のデータを置き換えて復元します。よろしいですか？">復元する</button></div>
+</form></div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind_badge, due, handler, status_badge, csrf_field with context %}
+{% block title %}{{ t.title }}{% endblock %}
+{% block content %}
+{% set s = case.staff %}
+<nav class="small mb-2"><a href="{{ R }}/tasks">担当タスク</a> / <a href="{{ R }}/cases/{{ case.id }}">{{ case.kind_label }}：{{ s.name }}</a></nav>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <h1 class="h5 mb-2">{{ t.title }}</h1>{{ status_badge(t.status) }}
+        </div>
+        <dl class="row mb-0 small">
+          <dt class="col-4">対象者</dt><dd class="col-8">{{ kind_badge(case.kind) }} {{ s.name }}（{{ s.staff_no }}）</dd>
+          <dt class="col-4">{{ case.date_label }}</dt><dd class="col-8">{{ case.event_date|dw }}</dd>
+          <dt class="col-4">所属・職種</dt><dd class="col-8">{{ s.department.name if s.department }}{% if case.kind == 'transfer' %} → <b>{{ case.to_dept.name if case.to_dept }}</b>{% endif %} ／ {{ s.job_type.name if s.job_type }} ／ {{ s.emp_type.name if s.emp_type }}</dd>
+          <dt class="col-4">担当</dt><dd class="col-8">{{ handler(t) }}</dd>
+          <dt class="col-4">期限</dt><dd class="col-8">{{ due(t.due_date, t.is_open) }}<span class="sg-muted">（{{ case.date_label }}{{ '%+d'|format(t.offset_days) }}日{% if t.due_manual %}・手動変更{% endif %}）</span></dd>
+          <dt class="col-4">分類</dt><dd class="col-8">{{ CATEGORIES.get(t.category, '') }}</dd>
+          {% if t.system %}<dt class="col-4">システム</dt><dd class="col-8">{{ t.system.name }} — <b>{{ t.account_action }}</b>
+            {% if acct %}<div class="sg-muted">現在：{{ acct.action }}（{{ acct.action_date|d }}）ID {{ acct.account_id }}</div>{% endif %}</dd>{% endif %}
+          {% if t.lend %}<dt class="col-4">貸与物</dt><dd class="col-8">{{ t.lend.lend_type.name }} {{ t.lend.item_no }}（{{ t.lend.status }}）</dd>
+          {% elif t.lend_type %}<dt class="col-4">貸与物</dt><dd class="col-8">{{ t.lend_type.name }}（完了で貸与記録を作成）</dd>{% endif %}
+          {% if t.required %}<dt class="col-4">必須記録</dt><dd class="col-8">{% for r in t.required_list %}<span class="badge bg-light text-dark border">{{ RECORD_FIELDS[r] }}</span> {% endfor %}</dd>{% endif %}
+        </dl>
+        {% if t.description %}<div class="alert alert-light border small mt-2 mb-0" style="white-space:pre-wrap">{{ t.description }}</div>{% endif %}
+      </div>
+    </div>
+    {% if not t.is_open %}
+    <div class="card mt-3"><div class="card-header">記録</div><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-4">完了日時</dt><dd class="col-8">{{ t.done_at|dt }}（{{ t.done_by.name if t.done_by }}）</dd>
+        {% if t.rec_number %}<dt class="col-4">番号</dt><dd class="col-8">{{ t.rec_number }}</dd>{% endif %}
+        {% if t.rec_confirmer %}<dt class="col-4">確認者</dt><dd class="col-8">{{ t.rec_confirmer }}</dd>{% endif %}
+        {% if t.rec_note %}<dt class="col-4">メモ</dt><dd class="col-8" style="white-space:pre-wrap">{{ t.rec_note }}</dd>{% endif %}
+        {% if t.rec_photo %}<dt class="col-4">写真</dt><dd class="col-8"><a href="{{ R }}/files/{{ t.rec_photo }}" target="_blank"><i class="bi bi-image"></i> 表示</a></dd>{% endif %}
+      </dl>
+    </div></div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-7">
+  {% if can_edit %}
+    {% if t.is_open %}
+    <form method="post" action="{{ R }}/tasks/{{ t.id }}/action" enctype="multipart/form-data" class="card">
+      {{ csrf_field() }}
+      <div class="card-header">完了の記録</div>
+      <div class="card-body">
+        <div class="row g-2">
+          {% if t.system %}
+          <div class="col-sm-6"><label class="form-label">操作</label>
+            <select name="account_action" class="form-select">{% for a in ACCOUNT_ACTIONS %}<option {{ 'selected' if a == t.account_action }}>{{ a }}</option>{% endfor %}</select></div>
+          <div class="col-sm-6"><label class="form-label">実施日</label><input type="date" name="action_date" class="form-control" value="{{ today|d }}"></div>
+          <div class="col-sm-6"><label class="form-label">アカウントID{% if 'number' in t.required_list %} <span class="text-danger">*</span>{% endif %}</label>
+            <input name="rec_number" class="form-control" value="{{ acct.account_id if acct else '' }}" placeholder="例：u12345"></div>
+          <div class="col-sm-6"><label class="form-label">権限・利用者区分</label><input name="privilege" class="form-control" placeholder="例：看護師（手術室）"></div>
+          {% elif t.lend %}
+          <div class="col-sm-6"><label class="form-label">結果</label>
+            <select name="lend_result" class="form-select"><option>返却済</option><option>紛失</option><option>返却不要</option></select></div>
+          <div class="col-sm-6"><label class="form-label">返却日</label><input type="date" name="action_date" class="form-control" value="{{ today|d }}"></div>
+          {% if 'number' in t.required_list %}<div class="col-sm-6"><label class="form-label">番号 <span class="text-danger">*</span></label><input name="rec_number" class="form-control" value="{{ t.lend.item_no }}"></div>{% endif %}
+          {% else %}
+          {% if t.lend_type %}<div class="col-sm-6"><label class="form-label">貸与日</label><input type="date" name="action_date" class="form-control" value="{{ today|d }}"></div>{% endif %}
+          <div class="col-sm-6"><label class="form-label">{{ '管理番号' if t.lend_type else '番号' }}{% if 'number' in t.required_list or (t.lend_type and t.lend_type.needs_number) %} <span class="text-danger">*</span>{% endif %}</label>
+            <input name="rec_number" class="form-control" {{ 'required' if t.lend_type and t.lend_type.needs_number }}></div>
+          {% endif %}
+          <div class="col-sm-6"><label class="form-label">確認者{% if 'confirmer' in t.required_list %} <span class="text-danger">*</span>{% endif %}</label><input name="rec_confirmer" class="form-control" value="{{ user.name if 'confirmer' not in t.required_list else '' }}"></div>
+          <div class="col-sm-6"><label class="form-label">写真{% if 'photo' in t.required_list %} <span class="text-danger">*</span>{% endif %}</label>
+            <input type="file" name="rec_photo" class="form-control" accept="image/*,application/pdf" capture="environment"></div>
+          <div class="col-12"><label class="form-label">メモ{% if 'note' in t.required_list %} <span class="text-danger">*</span>{% endif %}</label><textarea name="rec_note" class="form-control" rows="2"></textarea></div>
+        </div>
+      </div>
+      <div class="card-footer d-flex flex-wrap gap-2">
+        <button name="act" value="complete" class="btn btn-accent"><i class="bi bi-check2-circle"></i> 完了にする</button>
+        {% if t.status == '未着手' %}<button name="act" value="progress" class="btn btn-outline-info" formnovalidate>対応中にする</button>{% endif %}
+        <button name="act" value="na" class="btn btn-outline-secondary ms-auto" formnovalidate data-confirm="メモ欄に理由を書いてから「対象外」にしてください。対象外にしますか？">対象外（理由をメモへ）</button>
+      </div>
+    </form>
+    {% else %}
+    <form method="post" action="{{ R }}/tasks/{{ t.id }}/action" class="card card-body">{{ csrf_field() }}
+      <div class="d-flex align-items-center gap-2"><span>このタスクは{{ t.status }}です。</span>
+      <button name="act" value="reopen" class="btn btn-sm btn-outline-warning ms-auto" data-confirm="未着手に戻しますか？（アカウント・貸与物台帳に記録済みの内容は自動で取り消されません）">未着手に戻す</button></div>
+    </form>
+    {% endif %}
+    {% if user.role in ('admin','hr') and t.is_open %}
+    <form method="post" action="{{ R }}/tasks/{{ t.id }}/action" class="card card-body mt-3">{{ csrf_field() }}
+      <label class="form-label">期限の個別変更（以後、予定日変更による自動再計算の対象外になります）</label>
+      <div class="input-group"><input type="date" name="due_date" class="form-control" value="{{ t.due_date|d }}"><button name="act" value="due" class="btn btn-outline-secondary">変更</button></div>
+    </form>
+    {% endif %}
+  {% else %}
+    <div class="alert alert-secondary">このタスクの担当部署ではないため、閲覧のみです。</div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

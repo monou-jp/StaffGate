@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}CSV入出力・連携{% endblock %}
+{% block content %}
+<h1 class="h4">CSV入出力・連携</h1>
+{% if result %}
+<div class="alert {{ 'alert-warning' if result.errors else 'alert-success' }}">
+  <div class="fw-bold">{{ '【確認のみ・保存していません】' if dry }} 取込結果：{{ result.total }}行中 新規 {{ result.created }}件 / 更新 {{ result.updated }}件 / エラー {{ result.errors|length }}件</div>
+  {% if result.errors %}<ul class="mb-0 small">{% for e in result.errors[:100] %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+<div class="row g-3">
+<div class="col-lg-6">
+  <div class="card mb-3"><div class="card-header">出力（UTF-8 BOM付き。Excelでそのまま開けます）</div>
+  <div class="list-group list-group-flush">
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/staff">職員一覧</a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/cases">手続き一覧（進捗）</a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/tasks">タスク一覧（完了日時・完了者・記録）</a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/accounts">アカウント記録（全履歴）</a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/lends">貸与物台帳</a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/docs">提出書類の状況</a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/template_items">テンプレート項目（全版）</a>
+  </div></div>
+  <div class="card"><div class="card-header">同シリーズ製品・他システムへの連携用</div>
+  <div class="list-group list-group-flush">
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/movements"><b>異動情報</b>（直近90日〜予定分）<div class="sg-muted">電話帳・内線表、施設基準管理（専従者の異動検知）、研修管理、抗体価管理への取込用。「届出上の配置」列あり</div></a>
+    <a class="list-group-item list-group-item-action" href="{{ R }}/csv/export/account_inventory"><b>アカウント棚卸し</b>（現在の状態）<div class="sg-muted">サイバーセキュリティ対策管理のアカウント棚卸し用。退職者で未停止のものは「要確認」</div></a>
+  </div>
+  <div class="card-body small sg-muted">API（JSON）でも取得できます。システム設定画面を参照。</div></div>
+</div>
+<div class="col-lg-6">
+{% if user.role in ('admin','hr') %}
+{% for what, label, note in [('staff','職員','職員番号が一致すれば更新、なければ新規登録'),('lends','貸与物台帳','既存のExcel台帳から移行。返却日があれば返却済'),('accounts','アカウント記録','既存の発行台帳から移行。操作は 発行/権限変更/変更不要確認/停止')] %}
+<form method="post" action="{{ R }}/csv/import/{{ what }}" enctype="multipart/form-data" class="card mb-3">{{ csrf_field() }}
+  <div class="card-header d-flex justify-content-between"><span>取込：{{ label }}</span><a href="{{ R }}/csv/sample/{{ what }}" class="small">サンプルCSV</a></div>
+  <div class="card-body">
+    <input type="file" name="file" accept=".csv,text/csv" class="form-control form-control-sm mb-2" required>
+    <div class="form-text mb-1">{{ note }}。文字コードは UTF-8 / Shift_JIS を自動判定。</div>
+    <label class="form-check form-check-inline small"><input type="checkbox" name="dry_run" value="1" class="form-check-input" checked> 確認のみ（保存しない）</label>
+    <label class="form-check form-check-inline small"><input type="checkbox" name="create_master" value="1" class="form-check-input"> マスタにない名称は自動追加</label>
+  </div>
+  <div class="card-footer"><button class="btn btn-sm btn-outline-primary">取込</button></div>
+</form>
+{% endfor %}
+{% endif %}
+</div>
+</div>
+{% endblock %}

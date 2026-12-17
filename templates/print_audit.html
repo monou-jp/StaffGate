@@ -1,0 +1,15 @@
+{% extends "base_print.html" %}
+{% block title %}退職者 アカウント停止・貸与物返却 一覧{% endblock %}
+{% block content %}
+<h1>退職者 アカウント停止日・貸与物返却日 一覧</h1>
+<p>対象：退職日 {{ start|d }} 〜 {{ end|d }}（{{ rows|length }}名）</p>
+<table><thead><tr><th>職員番号</th><th>氏名</th><th>退職日</th><th>区分</th><th>システム／種別</th><th>ID／番号</th><th>停止日／返却日</th><th>退職日から</th></tr></thead>
+<tbody>{% for r in rows %}{% set s = r.staff %}
+  {% for a in r.accounts %}<tr><td>{{ s.staff_no }}</td><td>{{ s.name }}</td><td>{{ r.retire|d }}</td><td>アカウント</td><td>{{ a.system.name }}</td><td>{{ a.account_id }}</td>
+    <td>{{ a.stop_date|d if a.stop_date else '★未停止' }}</td><td>{{ ('%+d日'|format(a.lag)) if a.lag is not none else '' }}</td></tr>{% endfor %}
+  {% for l in r.lends %}<tr><td>{{ s.staff_no }}</td><td>{{ s.name }}</td><td>{{ r.retire|d }}</td><td>貸与物</td><td>{{ l.lend_type.name }}</td><td>{{ l.item_no }}</td>
+    <td>{{ l.returned_date|d if l.returned_date else '★' ~ l.status }}</td><td>{{ ('%+d日'|format((l.returned_date - r.retire).days)) if l.returned_date and r.retire else '' }}</td></tr>{% endfor %}
+{% endfor %}</tbody></table>
+<p class="mt-2" style="font-size:8pt">★は出力時点で停止・返却が記録されていないもの。</p>
+<table class="sign-box mt-3" style="width:auto;margin-left:auto"><tr><th>確認者</th><th>承認者</th></tr><tr><td></td><td></td></tr></table>
+{% endblock %}

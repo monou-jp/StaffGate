@@ -1,0 +1,15 @@
+{% extends "base_print.html" %}
+{% block title %}手続き完了状況 {{ start|d }}〜{{ end|d }}{% endblock %}
+{% block content %}
+<h1>入職・退職・異動 手続き完了状況</h1>
+<p>対象期間（予定日）：{{ start|d }} 〜 {{ end|d }}</p>
+<table><thead><tr><th>種類</th><th>手続き件数</th><th>完了確認済み</th><th>予定日を過ぎて未完了</th><th>未完了タスク</th><th>うち期限超過</th></tr></thead>
+<tbody>{% for k, l in KINDS.items() %}{% set s = summary.get(k) %}<tr><td>{{ l }}</td>{% if s %}<td>{{ s.cases }}</td><td>{{ s.closed }}</td><td>{{ s.late_cases }}</td><td>{{ s.open_tasks }}</td><td>{{ s.overdue }}</td>{% else %}<td colspan="5">—</td>{% endif %}</tr>{% endfor %}</tbody></table>
+<h2>未完了の一覧</h2>
+<table><thead><tr><th>種類</th><th>予定日</th><th>職員番号</th><th>氏名</th><th>未完了項目</th><th>担当</th><th>期限</th></tr></thead>
+<tbody>{% for c in incomplete %}{% for t in open_tasks[c.id] %}<tr><td>{{ c.kind_label }}</td><td>{{ c.event_date|d }}</td><td>{{ c.staff.staff_no }}</td><td>{{ c.staff.name }}</td><td>{{ t.title }}</td>
+<td>{{ '本人' if t.is_self else (t.handler_dept.name if t.handler_dept else '') }}</td><td>{{ t.due_date|d }}{% if t.due_date and t.due_date < today %} 超過{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody></table>
+<h2>期間内の手続き</h2>
+<table><thead><tr><th>予定日</th><th>種類</th><th>職員番号</th><th>氏名</th><th>完了/対象</th><th>状態</th><th>完了確認日</th></tr></thead>
+<tbody>{% for c in cases %}<tr><td>{{ c.event_date|d }}</td><td>{{ c.kind_label }}</td><td>{{ c.staff.staff_no }}</td><td>{{ c.staff.name }}</td><td>{{ prog[c.id].done }}/{{ prog[c.id].total }}</td><td>{{ c.status }}</td><td>{{ c.closed_at|dt }}</td></tr>{% endfor %}</tbody></table>
+{% endblock %}
